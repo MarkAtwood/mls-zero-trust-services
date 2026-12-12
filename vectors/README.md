@@ -5,8 +5,8 @@ All byte strings are hex.
 
 The commitments and signed contents bind the epoch the run opened in,
 `opened` (uint64), right after `run_id`: in RunCommitmentInput,
-RunCommitmentTBS, PkSignedTBS and PkSealInput. The drafts do not yet
-do this; see issue #11.
+RunCommitmentTBS, PkSignedTBS and PkSealInput, as the core draft gives
+them.
 
 | File | Covers |
 |------|--------|

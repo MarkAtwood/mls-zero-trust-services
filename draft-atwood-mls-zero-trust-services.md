@@ -323,6 +323,7 @@ struct {
 
 struct {
     opaque run_id<V>;
+    uint64 opened;           /* epoch the run was opened in */
     opaque context<V>;
     uint32 max_value_length;
     uint64 deadline;
@@ -334,9 +335,11 @@ struct {
 } RunList;
 ~~~
 
-The participants vector is sorted by leaf_index, with no duplicates. A
-run is sealed when every participant has a non-empty commitment. A
-participant has revealed when its nonce is non-empty.
+The participants vector is sorted by leaf_index, with no duplicates.
+opened is the epoch in which the Commit that opened the run was sent,
+before that Commit is applied. A run is sealed when every participant
+has a non-empty commitment. A participant has revealed when its nonce
+is non-empty.
 
 The signature_key is the participant's LeafNode signature key at the
 time the run was opened. Recording it means a later Update by the
@@ -420,9 +423,9 @@ A member processing an open update:
 1. Rejects it if run_id is already in the RunList.
 2. Rejects it if a listed leaf index is not a member, or appears twice.
 3. Rejects it if the participants number fewer than two.
-4. Adds a RunState. For each participant, it copies the leaf index
-   and the LeafNode signature key from the ratchet tree, and leaves
-   the other fields empty.
+4. Adds a RunState with opened set to the current epoch. For each
+   participant, it copies the leaf index and the LeafNode signature
+   key from the ratchet tree, and leaves the other fields empty.
 
 ## Commit Phase
 
@@ -435,6 +438,7 @@ max_value_length. It computes its commitment:
 struct {
     opaque group_id<V>;
     opaque run_id<V>;
+    uint64 opened;
     uint32 leaf_index;
     opaque nonce<V>;
     opaque value<V>;
@@ -452,6 +456,7 @@ commitment:
 struct {
     opaque group_id<V>;
     opaque run_id<V>;
+    uint64 opened;
     uint32 leaf_index;
     opaque commitment<V>;
 } RunCommitmentTBS;
@@ -461,7 +466,8 @@ signature = SafeSignWithLabel(signature_private_key,
                               RunCommitmentTBS)
 ~~~
 
-ComponentID is the component ID of the commit-reveal service.
+ComponentID is the component ID of the commit-reveal service. In both
+structures, opened is the value in the run's RunState.
 
 The participant sends the signed RunCommitment to the group. It can
 send an AppDataUpdate proposal, or a Commit that includes one, or an
@@ -612,6 +618,7 @@ struct {
 struct {
     uint16 profile;
     opaque run_id<V>;
+    uint64 opened;           /* as in RunState */
     opaque context<V>;
     opaque parameters<V>;
     uint64 deadline;
@@ -718,6 +725,7 @@ Signatures use SafeSignWithLabel with the component's ComponentID:
 struct {
     opaque group_id<V>;
     opaque run_id<V>;
+    uint64 opened;           /* from the PkRunState */
     uint32 round;            /* index into rounds */
     uint32 leaf_index;
     PkOperation operation;
@@ -764,6 +772,7 @@ Reveal:
 struct {
     opaque group_id<V>;
     opaque run_id<V>;
+    uint64 opened;
     uint32 round;
     uint32 leaf_index;
     opaque nonce<V>;
@@ -996,6 +1005,13 @@ Why commitments are signed:
 Why the signature key is recorded at open:
 : Leaf indices are reused after a member is removed. Recording the key
   ties each slot to the member who held it when the run opened.
+
+Why commitments and signatures bind the open epoch:
+: A run_id can be reused once its run ends. Without the epoch, a
+  signed commitment from the ended run would verify in the new run, so
+  a participant could replay another participant's old commitment and
+  then choose its own value knowing the value behind it. With the
+  epoch bound, it does not verify in a run opened in a later epoch.
 
 Why the output does not mix in the MLS exporter:
 : Any key schedule value of the completing epoch is chosen by the
