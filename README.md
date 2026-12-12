@@ -1,0 +1,41 @@
+# MLS zero-trust services
+
+How MLS group members run services that usually need a trusted server,
+with no server and no trusted party.
+
+## Documents
+
+- `draft-atwood-mls-zero-trust-services.md`: the core draft. Only the
+  MLS additions: the trust model, the commit-reveal component (0xF0B1)
+  and the public key run component (0xF0B2), aborts and time proofs,
+  IANA. Private-use code points until assignment.
+- `draft-atwood-mls-zt-randomness.md`: beacon, uniform integers,
+  shuffles, public sortition, and their uses.
+- `draft-atwood-mls-zt-secure-sum.md`: profile 1.
+- `draft-atwood-mls-zt-ballot.md`: profile 2, Open Vote Network
+  ballot, and profile 4, anonymous veto.
+- `draft-atwood-mls-zt-deal.md`: profile 3, mental poker with
+  Terelius-Wikstrom shuffle proofs.
+- `guides/`: guides for constructions not yet specified, with a
+  catalogue in `guides/README.md`.
+
+Background survey: `research/2026-12-11-mls-fair-games-primitives.md`
+(its `specs/` paths name local copies of the cited drafts and RFCs).
+
+Test vectors from emls-zero-trust are in `vectors/`.
+
+## Reference checks
+
+`ref/` holds a Python check of the profile math (ballot, veto and deal over
+libsodium's ristretto255, secure sum arithmetic):
+
+    python3 -I -m unittest discover -s ref
+
+## Building
+
+    for d in draft-*.md; do kdrfc -3 -h "$d"; done
+    idnits draft-atwood-mls-zero-trust-services.txt
+
+Expected idnits leftovers: no -00 in file names, a normative reference
+to draft-ietf-mls-extensions, companion drafts not on Datatracker,
+`/* */` in TLS structs, and the xml2rfc RFC link format.

@@ -1,0 +1,4 @@
+.refcache/
+*.txt
+*.html
+__pycache__/
