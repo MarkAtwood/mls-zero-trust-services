@@ -61,8 +61,11 @@ This document specifies a Messaging Layer Security (MLS) application
 component that holds a value belonging to a member which no other member
 can read: a balance, a score, a stock. The value is raised by public
 amounts that need no proof, and by secret amounts each of which carries a
-proof that it is one the group declared legal. It is opened at the end,
-and anyone can check the opening against every change made along the way.
+proof that it is one the group declared legal. A secret amount can
+instead be bound to a card dealt face down by the shuffle and deal
+profile, proving that it is what that card is worth without revealing
+which card it is. It is opened at the end, and anyone can check the
+opening against every change made along the way.
 Unlike the services built on the public key run component, it is not a
 run: it has no rounds and no end, and it outlives the epochs it is
 changed in.
@@ -90,7 +93,10 @@ is no round in which it closes. This document therefore specifies a third
 application component rather than a fifth profile. It holds a Pedersen
 commitment {{PEDERSEN}} per value, raises it homomorphically, and proves
 each secret change is legal with a proof of partial knowledge
-{{CDS94}}.
+{{CDS94}}. The same kind of proof, taken over a deck rather than over a
+set of amounts, binds an increment to a card that was dealt face down, so
+that a player can be made to score what it drew rather than what it would
+like to have drawn.
 
 The design rests on one observation that removes most of the cost. A
 commitment that starts at zero and is only ever raised by amounts from a
@@ -119,6 +125,11 @@ A quota or allowance:
 : A value the group raises in public and the holder spends in secret,
   where the holder must show at the end that it never spent more than it
   had.
+
+A score that follows a hidden card:
+: A member is dealt a card only it can read, and the card is worth
+  something. The member proves it scored what the card is worth without
+  showing the card. Settlers of Catan's development cards.
 
 # Conventions and Definitions
 
@@ -150,6 +161,11 @@ struct {
     Amount allowed<V>;       /* the legal secret increments */
 } IncrementSet;
 
+struct {
+    opaque run_id<V>;        /* a shuffle and deal run */
+    uint32 position;
+} CardUse;
+
 enum {
     reserved(0),
     forfeit(1),
@@ -164,6 +180,8 @@ struct {
     Amount public_total;   /* the public increments, summed */
     uint32 secret_updates; /* how many secret increments applied */
     IncrementSet allowed;
+    Amount card_values<V>; /* what each card is worth */
+    CardUse used<V>;       /* the positions already claimed */
     OnDeparture on_departure;
     uint64 epoch;          /* epoch of the last change */
 } StandingValue;
@@ -182,6 +200,10 @@ than 64 entries, or is not sorted ascending with no duplicates.
 public_total and secret_updates are in the clear and are what make the
 value auditable while it is still secret: {{bound}} shows that they bound
 it.
+
+card_values is empty unless the value takes increments bound to a dealt
+card ({{card}}), and used lists the positions those increments came from.
+Both are in the clear.
 
 ## Notation
 
@@ -220,12 +242,14 @@ enum {
     create(1),
     public_increment(2),
     secret_increment(3),
-    open(4),
+    card_increment(4),
+    open(5),
     (255)
 } StandingOperation;
 
 struct {
     IncrementSet allowed;
+    Amount card_values<V>;   /* empty if {{card}} is not used */
     OnDeparture on_departure;
 } StandingCreate;
 
@@ -234,6 +258,15 @@ struct {
     Scalar c<V>;             /* one per entry in allowed */
     Scalar z<V>;             /* one per entry in allowed */
 } StandingSecret;
+
+struct {
+    opaque run_id<V>;        /* the deal run the card came from */
+    uint32 position;
+    Element commitment;      /* the new commitment */
+    Scalar c<V>;             /* one per card in the deck */
+    Scalar z1<V>;            /* one per card in the deck */
+    Scalar z2<V>;            /* one per card in the deck */
+} StandingCard;
 
 struct {
     Amount value;
@@ -248,6 +281,7 @@ struct {
         case create:           StandingCreate create;
         case public_increment: Amount delta;
         case secret_increment: StandingSecret secret;
+        case card_increment:   StandingCard card;
         case open:             StandingOpen open;
     };
     opaque signature<V>;
@@ -283,8 +317,8 @@ applied, the commitment it names is gone.
 Creates a value at zero. commitment is the identity Element, which
 commits to zero with a zero randomiser, so every member can check the
 starting point without being told anything. public_total is zero,
-secret_updates is zero, and epoch is the epoch of the Commit that applies
-it.
+secret_updates is zero, used is empty, card_values is as the create gives
+it, and epoch is the epoch of the Commit that applies it.
 
 A member rejects a create for a pair of owner and label that already
 exists, or whose owner is not a member of the group.
@@ -349,6 +383,102 @@ T_k recomputed as z_k * H - c_k * D_k for every k,
 
 A member that accepts it sets the commitment to C' and adds one to
 secret_updates.
+
+### card_increment {#card}
+
+Raises the value by what a dealt card is worth, and proves that it is that
+card's worth, without saying which card it is. Only the owner may send
+one.
+
+{{bound}} bounds a secret increment but does not tie it to anything.
+Settlers of Catan declares the set {0, 1} and buys a development card from
+a deck dealt by {{ZTDEAL}}; the set stops a player awarding itself five
+points, and nothing in a secret_increment stops a player who drew a knight
+from claiming the point. This operation is what ties the increment to the
+card.
+
+It rests on a fact about {{ZTDEAL}}'s deal: for a position dealt to one
+participant, every decryption share but that participant's is in the group
+state in the clear. Writing (A, B) for the position's ciphertext and
+Dpub for the sum of the published shares,
+
+~~~
+X = B - Dpub
+~~~
+
+is a public Element, and the card at that position is k exactly when the
+owner's own share equals X - M_k, where M_k is the card encoding of
+{{ZTDEAL}}. So "my card is k" is a statement about the owner's run key,
+and "my increment is what card k is worth" is a statement about the
+commitment. The proof is the disjunction over the deck of their
+conjunction.
+
+Let Yq be the owner's run key in that deal run, m the deck size, values
+the card_values declared at create, and D = C' - C. The owner knows its
+run key yq, the index t of the card it holds, and the randomiser rho. It
+picks random Scalars w1 and w2, and for every k other than t picks random
+Scalars c_k, z1_k and z2_k and computes that branch's announcements
+backwards:
+
+~~~
+T1_k = z1_k * G - c_k * Yq
+T2_k = z1_k * A - c_k * (X - M_k)
+T3_k = z2_k * H - c_k * (D - values_k * G)
+~~~
+
+For the branch t it computes them forwards:
+
+~~~
+T1_t = w1 * G
+T2_t = w1 * A
+T3_t = w2 * H
+~~~
+
+and closes the proof over all of them:
+
+~~~
+Tcat = T1_0 || .. || T1_m-1 || T2_0 || .. || T2_m-1 ||
+       T3_0 || .. || T3_m-1
+c    = HashToScalar("card increment",
+                    ctx || C || C' || A || X || Yq || Tcat)
+c_t  = c - (sum of c_k for k != t)
+z1_t = w1 + c_t * yq
+z2_t = w2 + c_t * rho
+~~~
+
+Here ctx is the card proof context:
+
+~~~
+ctx = group_id || label || uint32(owner) ||
+      run_id || uint32(position)
+~~~
+
+with group_id, label and run_id each encoded as `opaque<V>`.
+
+Check:
+
+1. card_values is not empty, and its length is the deck size of the named
+   run, which a member takes from that run's DealParameters.
+2. The lengths of c, z1 and z2 all equal that deck size.
+3. The named run exists, is a run of profile 3, dealt position to_one to
+   the value's owner, and has closed that deal round.
+4. Yq is the run key the owner published in round 0 of that run, and A, B
+   and the published shares are the ones that run's state holds.
+5. The pair of run_id and position is not already in used.
+6. With T1_k, T2_k and T3_k recomputed from c_k, z1_k and z2_k by the
+   three equations above, the sum of all c_k equals
+   HashToScalar("card increment", ctx || C || C' || A || X || Yq || Tcat).
+
+A member that accepts it sets the commitment to C', adds one to
+secret_updates, and appends the run and position to used. The bound of
+{{bound}} applies with allowed read as the set of distinct values in
+card_values.
+
+Check 5 is this component's business rather than the application's, by the
+rule of {{authority}}: a position is public, so a member can see a second
+claim on it, but the component can also decide it without knowing a single
+rule of the game, and a double claim is not a thing to leave to a
+application's diligence.
 
 ### open
 
@@ -448,19 +578,41 @@ proof context binds the owner and the label, so a proof made for one
 value does not verify for another, and a member cannot reuse another
 member's proof.
 
-**What this component does not do.** It proves that a secret increment is
-a member of a declared set. It does not prove that the increment is the
-one the application's rules call for. Settlers of Catan declares the set
-{0, 1} and the component stops a player awarding itself five points; it
-does not stop a player who drew a knight from claiming the point, because
-nothing here links the increment to the card that was dealt. Linking them
-is possible with the same machinery -- a proof of partial knowledge over
-the deck, each branch proving both that the dealt position holds a
-particular card and that the increment is the amount that card is worth
--- and it is the first open issue of this document. Until it exists, an
-application that needs the link gets it by opening the dealt cards at the
-end and checking the increments against them, which is detection rather
-than prevention, as {{ZTCORE}} describes that trade.
+**What a secret increment does not do.** It proves that the increment is a
+member of a declared set, and nothing more. It does not prove that the
+increment is the one the application's rules call for: Settlers of Catan
+declares the set {0, 1}, and that stops a player awarding itself five
+points but not a player who drew a knight from claiming the point.
+{{card}} is the operation that closes this, and an application whose
+increments come from a dealt card SHOULD use it rather than
+secret_increment. An application whose increments do not come from a
+dealt card -- a member deciding in secret how much of a known total to
+take -- has nothing to bind them to, and a declared set is the most that
+can be said.
+
+**Why the card proof binds what it binds.** The owner's run key yq is
+fixed by Yq, which that deal run published, so yq * A is a fixed Element,
+so X - M_k holds for exactly one k. A prover can therefore complete the
+first two statements of a branch only for the card it actually holds, and
+the third statement of that branch forces the increment to what the
+declared table says that card is worth. Every other branch needs the
+discrete logarithm of G with respect to H, or of Yq, and the challenges
+sum to the hash, so the prover chooses all but one of them. The proof is
+witness indistinguishable: a verifier sees one challenge and two responses
+per card whatever the truth, and learns neither the card nor the amount.
+
+The proof binds A, X and Yq in its challenge, so it does not verify
+against another position, another deal run, or another member's run key,
+and its context binds the owner, the label and the position, so a proof
+made for one value does not verify for another. What the component checks
+beyond the proof is that the run and the position are real, that the
+position was dealt to_one to this owner, and that the position has not
+been claimed before.
+
+The owner's own decryption share is never published, so the card stays
+secret while the increment is proved. That is the difference between this
+and opening the cards at the end: it is prevention rather than detection,
+and the card need never be shown at all.
 
 **Public increments are not this component's business.** {{authority}}
 gives the reasoning. The short form is that a public increment is in the
@@ -514,15 +666,11 @@ private-use range (0x8000 to 0xFFFF) of that registry.
 
 # Open Issues
 
-1. Linking an increment to a dealt card. The construction is a proof of
-   partial knowledge over the deck of {{ZTDEAL}}: branch k proves both
-   that the owner's decryption share for its dealt position is the one
-   that opens it to card k, and that the increment is what card k is
-   worth. Both are proofs of equality of discrete logarithms, so the
-   branch is their conjunction and the proof is their disjunction over
-   the deck. Its size is linear in the deck, which for a deck of
-   development cards is small. This would turn Settlers of Catan's hidden
-   points from detection into prevention.
+1. Whether a card proof should be able to name several positions at once.
+   A player holding four development cards proves four increments, each
+   linear in the deck. One proof over a subset of positions would be
+   shorter than four proofs, and would also hide how many of the four were
+   worth anything, which four separate updates do not.
 2. Whether a value should be able to change owner. Nothing here moves a
    value from one member to another, because the randomiser is the
    owner's and no one else can open the commitment afterwards. A

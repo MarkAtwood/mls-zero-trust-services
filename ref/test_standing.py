@@ -14,7 +14,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import standing as st  # noqa: E402
-from ballot import L, add, base, mul, sub  # noqa: E402
+from ballot import ID, L, add, base, mul, sub  # noqa: E402
 
 GID = b"group"
 
@@ -223,3 +223,156 @@ class MafiaDeCuba(unittest.TestCase):
             st.open_value(summed, total, sum(rands) % L, H),
             "the commitments add up to the public total",
         )
+
+
+import deal as d  # noqa: E402
+
+
+class IncrementBoundToTheCard(unittest.TestCase):
+    """Settlers of Catan's remaining hole, closed.
+
+    A set-membership proof says the increment was legal; it does not say it
+    was the increment the dealt card is worth, so a player who drew a knight
+    could still claim the victory point. This binds the two: each branch
+    proves both that the dealt position holds a given card and that the
+    increment is what that card is worth, and the prover can only complete
+    the branch for the card it holds.
+    """
+
+    DECK = 6
+    VALUES = [0, 1, 0, 0, 1, 0]
+    RID = b"run-deal"
+
+    def setUp(self):
+        rc = d.run_ctx(GID, self.RID)
+        self.rc = rc
+        keys = []
+        for i in range(3):
+            y, k = d.make_key(d.ctx(GID, self.RID, i, 0, 0))
+            keys.append((y, k[0]))
+        pk = d.msum(Y for _, Y in keys)
+        deck = [(ID, d.card(rc, k)) for k in range(self.DECK)]
+        for i in range(3):
+            c_ = d.ctx(GID, self.RID, i, 1, 0)
+            new, proof = d.shuffle(c_, rc, deck, pk)
+            assert d.check_shuffle(c_, rc, deck, new, pk, proof)
+            deck = new
+        self.keys = keys
+        self.deck = deck
+        self.q = 1
+        self.A, B = deck[0]
+        # Every share but q's is published in the clear by the deal round.
+        published = d.msum(
+            d.mul(y, self.A) for i, (y, _) in enumerate(keys) if i != self.q
+        )
+        self.X = sub(B, published)
+        own = d.mul(keys[self.q][0], self.A)
+        card = sub(self.X, own)
+        self.k = next(j for j in range(self.DECK) if d.card(rc, j) == card)
+        self.cards = [d.card(rc, j) for j in range(self.DECK)]
+        self.Yq = keys[self.q][1]
+        self.yq = keys[self.q][0]
+        self.H = st.gen_h(GID, b"victory_points")
+        self.ctx = st.card_ctx(GID, b"victory_points", self.q, self.RID, 0)
+        self.C = st.add_public(st.start(), 2)
+
+    def prove(self, claim, values=None, rho=None):
+        return st.prove_card_increment(
+            self.ctx, self.C, self.A, self.X, self.Yq, self.cards,
+            values or self.VALUES, claim, self.yq,
+            rho if rho is not None else st.rand_scalar(), self.H,
+        )
+
+    def check(self, Cp, proof, ctx=None, Yq=None, A=None, X=None):
+        return st.check_card_increment(
+            ctx or self.ctx, self.C, Cp, A or self.A, X or self.X,
+            Yq or self.Yq, self.cards, self.VALUES, proof, self.H,
+        )
+
+    def test_the_card_the_prover_holds_proves_itself(self):
+        rho = st.rand_scalar()
+        Cp, proof = self.prove(self.k, rho=rho)
+        self.assertTrue(self.check(Cp, proof))
+        self.assertTrue(st.open_value(Cp, 2 + self.VALUES[self.k], rho, self.H))
+
+    def test_claiming_another_card_fails(self):
+        # The prover follows the algorithm exactly, and claims a card it does
+        # not hold. The branch it treats as true needs its run key to open
+        # the position to that card, which it does not.
+        for j in range(self.DECK):
+            if j == self.k:
+                continue
+            Cp, proof = self.prove(j)
+            self.assertFalse(
+                self.check(Cp, proof), f"claiming card {j} must not verify"
+            )
+
+    def test_claiming_a_higher_value_for_the_card_held_fails(self):
+        # The case the component could not catch before: a knight claimed as
+        # a victory point. It is the previous test seen from the other side,
+        # and it is the reason this proof exists.
+        wrong = [1] * self.DECK          # every card claimed to be worth one
+        Cp, proof = st.prove_card_increment(
+            self.ctx, self.C, self.A, self.X, self.Yq, self.cards, wrong,
+            self.k, self.yq, st.rand_scalar(), self.H,
+        )
+        self.assertFalse(
+            st.check_card_increment(
+                self.ctx, self.C, Cp, self.A, self.X, self.Yq, self.cards,
+                self.VALUES, proof, self.H,
+            ),
+            "an increment must match the value table the group declared",
+        )
+
+    def test_an_amount_in_no_table_entry_fails(self):
+        H, A, X, Yq = self.H, self.A, self.X, self.Yq
+        for amount in (2, 7, -1):
+            rho = st.rand_scalar()
+            D = add(mul(st.scalar_of(amount), base(1)), mul(rho, H))
+            Cp = add(self.C, D)
+            # Reuse an honest proof for the true card; the commitment no
+            # longer matches what that proof was made about.
+            _, proof = self.prove(self.k)
+            self.assertFalse(self.check(Cp, proof))
+
+    def test_another_members_run_key_does_not_work(self):
+        other = self.keys[2][1]
+        Cp, proof = self.prove(self.k)
+        self.assertTrue(self.check(Cp, proof))
+        self.assertFalse(self.check(Cp, proof, Yq=other))
+
+    def test_the_proof_does_not_move_to_another_position(self):
+        Cp, proof = self.prove(self.k)
+        other_A, other_B = self.deck[1]
+        published = d.msum(
+            d.mul(y, other_A) for i, (y, _) in enumerate(self.keys) if i != self.q
+        )
+        self.assertFalse(
+            self.check(Cp, proof, A=other_A, X=sub(other_B, published))
+        )
+
+    def test_the_proof_does_not_move_to_another_value(self):
+        Cp, proof = self.prove(self.k)
+        other_ctx = st.card_ctx(GID, b"money", self.q, self.RID, 0)
+        self.assertFalse(self.check(Cp, proof, ctx=other_ctx))
+
+    def test_the_proof_does_not_move_to_another_dealt_position_index(self):
+        Cp, proof = self.prove(self.k)
+        other_ctx = st.card_ctx(GID, b"victory_points", self.q, self.RID, 1)
+        self.assertFalse(self.check(Cp, proof, ctx=other_ctx))
+
+    def test_the_proof_says_nothing_about_which_card_it_was(self):
+        # Every branch carries a challenge and two responses whatever the
+        # truth, and the true branch's challenge is the one the prover could
+        # not choose. A verifier sees one uniform triple per card.
+        Cp, proof = self.prove(self.k)
+        cs, z1, z2 = proof
+        self.assertEqual(len(cs), self.DECK)
+        self.assertEqual(len(z1), self.DECK)
+        self.assertEqual(len(z2), self.DECK)
+        self.assertTrue(all(x != 0 for x in cs), "no branch is distinguished")
+
+    def test_the_increment_still_hides_its_amount(self):
+        first, _ = self.prove(self.k)
+        second, _ = self.prove(self.k)
+        self.assertNotEqual(first, second, "a fresh randomiser each time")

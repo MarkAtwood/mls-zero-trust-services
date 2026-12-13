@@ -23,7 +23,8 @@ with no server and no trusted party.
   tuples and values no participant knows.
 - `draft-atwood-mls-zt-standing.md`: a third component (0xF0B3), for a
   value a member keeps across epochs: a hidden balance or score, raised
-  in public with no proof and in secret with one.
+  in public with no proof, in secret with one, and from a face-down card
+  with a proof that binds the increment to the card dealt.
 - `guides/`: guides for constructions not yet specified, with a
   catalogue in `guides/README.md`.
 

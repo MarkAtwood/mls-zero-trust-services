@@ -136,3 +136,83 @@ def bound(public_total, secret_updates, allowed):
     lo = public_total + secret_updates * min(allowed)
     hi = public_total + secret_updates * max(allowed)
     return lo, hi
+
+
+# --- linking an increment to the card that was dealt ------------------------
+#
+# A set-membership proof says the increment was legal. It does not say it
+# was the increment the dealt card is worth: a player who drew a knight can
+# still claim the victory point. This links the two.
+#
+# The deal of ZTDEAL leaves, for a position dealt privately to q, every
+# decryption share but q's in the clear. Writing X for B minus those public
+# shares, the card at that position is k exactly when q's own share is
+# X - M_k. So "my card is k" is a statement about q's run key, and
+# "my increment is what card k is worth" is a statement about the
+# commitment. Each branch of the proof is their conjunction, and the proof
+# is the disjunction over the deck: the prover can only complete the branch
+# for the card it actually holds, and only with that card's value.
+
+def prove_card_increment(c_, C, A, X, Yq, cards, values, k, yq, rho, H):
+    """Prove that C' - C commits to values[k], and that the dealt position
+    holds card k, without saying which k that is.
+
+    cards is the deck's card encodings M_0 .. M_m-1 and values[k] is what
+    card k is worth. yq is the prover's run key from the deal, and rho the
+    randomiser of the increment.
+    """
+    m = len(cards)
+    D = add(mul(scalar_of(values[k]), base(1)), mul(scalar_of(rho), H))
+    Cp = add(C, D)
+    cs = [0] * m
+    z1 = [0] * m
+    z2 = [0] * m
+    T1 = [None] * m
+    T2 = [None] * m
+    T3 = [None] * m
+    w1 = rand_scalar()
+    w2 = rand_scalar()
+    for j in range(m):
+        if j == k:
+            T1[j] = mul(w1, base(1))
+            T2[j] = mul(w1, A)
+            T3[j] = mul(w2, H)
+        else:
+            cs[j] = rand_scalar()
+            z1[j] = rand_scalar()
+            z2[j] = rand_scalar()
+            T1[j] = sub(mul(z1[j], base(1)), mul(cs[j], Yq))
+            T2[j] = sub(mul(z1[j], A), mul(cs[j], sub(X, cards[j])))
+            T3[j] = sub(mul(z2[j], H),
+                        mul(cs[j], sub(D, mul(scalar_of(values[j]), base(1)))))
+    c = h2s(b"card increment",
+            c_ + C + Cp + A + X + Yq + b"".join(T1) + b"".join(T2) + b"".join(T3))
+    cs[k] = (c - sum(cs[j] for j in range(m) if j != k)) % L
+    z1[k] = (w1 + cs[k] * yq) % L
+    z2[k] = (w2 + cs[k] * scalar_of(rho)) % L
+    return Cp, (cs, z1, z2)
+
+
+def check_card_increment(c_, C, Cp, A, X, Yq, cards, values, proof, H):
+    cs, z1, z2 = proof
+    m = len(cards)
+    if not (len(cs) == len(z1) == len(z2) == m == len(values)):
+        return False
+    D = sub(Cp, C)
+    T1, T2, T3 = [], [], []
+    for j in range(m):
+        T1.append(sub(mul(z1[j], base(1)), mul(cs[j], Yq)))
+        T2.append(sub(mul(z1[j], A), mul(cs[j], sub(X, cards[j]))))
+        T3.append(sub(mul(z2[j], H),
+                      mul(cs[j], sub(D, mul(scalar_of(values[j]), base(1))))))
+    return sum(cs) % L == h2s(
+        b"card increment",
+        c_ + C + Cp + A + X + Yq + b"".join(T1) + b"".join(T2) + b"".join(T3),
+    )
+
+
+def card_ctx(group_id, label, owner, run_id, position):
+    """Binds the proof to one value and one dealt position, so that a proof
+    for one does not verify for another."""
+    return (_vec(group_id) + _vec(label) + u32(owner)
+            + _vec(run_id) + u32(position))

@@ -43,8 +43,11 @@
 component that holds a value belonging to a member which no other member
 can read: a balance, a score, a stock. The value is raised by public
 amounts that need no proof, and by secret amounts each of which carries a
-proof that it is one the group declared legal. It is opened at the end,
-and anyone can check the opening against every change made along the way.
+proof that it is one the group declared legal. A secret amount can
+instead be bound to a card dealt face down by the shuffle and deal
+profile, proving that it is what that card is worth without revealing
+which card it is. It is opened at the end, and anyone can check the
+opening against every change made along the way.
 Unlike the services built on the public key run component, it is not a
 run: it has no rounds and no end, and it outlives the epochs it is
 changed in.</t>
@@ -60,7 +63,7 @@ changed in.</t>
   <middle>
 
 
-<?line 70?>
+<?line 73?>
 
 <section anchor="introduction"><name>Introduction</name>
 
@@ -83,7 +86,10 @@ is no round in which it closes. This document therefore specifies a third
 application component rather than a fifth profile. It holds a Pedersen
 commitment <xref target="PEDERSEN"/> per value, raises it homomorphically, and proves
 each secret change is legal with a proof of partial knowledge
-<xref target="CDS94"/>.</t>
+<xref target="CDS94"/>. The same kind of proof, taken over a deck rather than over a
+set of amounts, binds an increment to a card that was dealt face down, so
+that a player can be made to score what it drew rather than what it would
+like to have drawn.</t>
 
 <t>The design rests on one observation that removes most of the cost. A
 commitment that starts at zero and is only ever raised by amounts from a
@@ -118,6 +124,12 @@ one of them. The commitments add up; so do the openings.</t>
     <t>A value the group raises in public and the holder spends in secret,
 where the holder must show at the end that it never spent more than it
 had.</t>
+  </dd>
+  <dt>A score that follows a hidden card:</dt>
+  <dd>
+    <t>A member is dealt a card only it can read, and the card is worth
+something. The member proves it scored what the card is worth without
+showing the card. Settlers of Catan's development cards.</t>
   </dd>
 </dl>
 
@@ -159,6 +171,11 @@ struct {
     Amount allowed<V>;       /* the legal secret increments */
 } IncrementSet;
 
+struct {
+    opaque run_id<V>;        /* a shuffle and deal run */
+    uint32 position;
+} CardUse;
+
 enum {
     reserved(0),
     forfeit(1),
@@ -173,6 +190,8 @@ struct {
     Amount public_total;   /* the public increments, summed */
     uint32 secret_updates; /* how many secret increments applied */
     IncrementSet allowed;
+    Amount card_values<V>; /* what each card is worth */
+    CardUse used<V>;       /* the positions already claimed */
     OnDeparture on_departure;
     uint64 epoch;          /* epoch of the last change */
 } StandingValue;
@@ -191,6 +210,10 @@ than 64 entries, or is not sorted ascending with no duplicates.</t>
 <t>public_total and secret_updates are in the clear and are what make the
 value auditable while it is still secret: <xref target="bound"/> shows that they bound
 it.</t>
+
+<t>card_values is empty unless the value takes increments bound to a dealt
+card (<xref target="card"/>), and used lists the positions those increments came from.
+Both are in the clear.</t>
 
 </section>
 <section anchor="notation"><name>Notation</name>
@@ -231,12 +254,14 @@ enum {
     create(1),
     public_increment(2),
     secret_increment(3),
-    open(4),
+    card_increment(4),
+    open(5),
     (255)
 } StandingOperation;
 
 struct {
     IncrementSet allowed;
+    Amount card_values<V>;   /* empty if {{card}} is not used */
     OnDeparture on_departure;
 } StandingCreate;
 
@@ -245,6 +270,15 @@ struct {
     Scalar c<V>;             /* one per entry in allowed */
     Scalar z<V>;             /* one per entry in allowed */
 } StandingSecret;
+
+struct {
+    opaque run_id<V>;        /* the deal run the card came from */
+    uint32 position;
+    Element commitment;      /* the new commitment */
+    Scalar c<V>;             /* one per card in the deck */
+    Scalar z1<V>;            /* one per card in the deck */
+    Scalar z2<V>;            /* one per card in the deck */
+} StandingCard;
 
 struct {
     Amount value;
@@ -259,6 +293,7 @@ struct {
         case create:           StandingCreate create;
         case public_increment: Amount delta;
         case secret_increment: StandingSecret secret;
+        case card_increment:   StandingCard card;
         case open:             StandingOpen open;
     };
     opaque signature<V>;
@@ -294,8 +329,8 @@ applied, the commitment it names is gone.</t>
 <t>Creates a value at zero. commitment is the identity Element, which
 commits to zero with a zero randomiser, so every member can check the
 starting point without being told anything. public_total is zero,
-secret_updates is zero, and epoch is the epoch of the Commit that applies
-it.</t>
+secret_updates is zero, used is empty, card_values is as the create gives
+it, and epoch is the epoch of the Commit that applies it.</t>
 
 <t>A member rejects a create for a pair of owner and label that already
 exists, or whose owner is not a member of the group.</t>
@@ -362,6 +397,105 @@ T_k recomputed as z_k * H - c_k * D_k for every k,</t>
 
 <t>A member that accepts it sets the commitment to C' and adds one to
 secret_updates.</t>
+
+</section>
+<section anchor="card"><name>card_increment</name>
+
+<t>Raises the value by what a dealt card is worth, and proves that it is that
+card's worth, without saying which card it is. Only the owner may send
+one.</t>
+
+<t><xref target="bound"/> bounds a secret increment but does not tie it to anything.
+Settlers of Catan declares the set {0, 1} and buys a development card from
+a deck dealt by <xref target="ZTDEAL"/>; the set stops a player awarding itself five
+points, and nothing in a secret_increment stops a player who drew a knight
+from claiming the point. This operation is what ties the increment to the
+card.</t>
+
+<t>It rests on a fact about <xref target="ZTDEAL"/>'s deal: for a position dealt to one
+participant, every decryption share but that participant's is in the group
+state in the clear. Writing (A, B) for the position's ciphertext and
+Dpub for the sum of the published shares,</t>
+
+<figure><artwork><![CDATA[
+X = B - Dpub
+]]></artwork></figure>
+
+<t>is a public Element, and the card at that position is k exactly when the
+owner's own share equals X - M_k, where M_k is the card encoding of
+<xref target="ZTDEAL"/>. So "my card is k" is a statement about the owner's run key,
+and "my increment is what card k is worth" is a statement about the
+commitment. The proof is the disjunction over the deck of their
+conjunction.</t>
+
+<t>Let Yq be the owner's run key in that deal run, m the deck size, values
+the card_values declared at create, and D = C' - C. The owner knows its
+run key yq, the index t of the card it holds, and the randomiser rho. It
+picks random Scalars w1 and w2, and for every k other than t picks random
+Scalars c_k, z1_k and z2_k and computes that branch's announcements
+backwards:</t>
+
+<figure><artwork><![CDATA[
+T1_k = z1_k * G - c_k * Yq
+T2_k = z1_k * A - c_k * (X - M_k)
+T3_k = z2_k * H - c_k * (D - values_k * G)
+]]></artwork></figure>
+
+<t>For the branch t it computes them forwards:</t>
+
+<figure><artwork><![CDATA[
+T1_t = w1 * G
+T2_t = w1 * A
+T3_t = w2 * H
+]]></artwork></figure>
+
+<t>and closes the proof over all of them:</t>
+
+<figure><artwork><![CDATA[
+Tcat = T1_0 || .. || T1_m-1 || T2_0 || .. || T2_m-1 ||
+       T3_0 || .. || T3_m-1
+c    = HashToScalar("card increment",
+                    ctx || C || C' || A || X || Yq || Tcat)
+c_t  = c - (sum of c_k for k != t)
+z1_t = w1 + c_t * yq
+z2_t = w2 + c_t * rho
+]]></artwork></figure>
+
+<t>Here ctx is the card proof context:</t>
+
+<figure><artwork><![CDATA[
+ctx = group_id || label || uint32(owner) ||
+      run_id || uint32(position)
+]]></artwork></figure>
+
+<t>with group_id, label and run_id each encoded as <spanx style="verb">opaque&lt;V&gt;</spanx>.</t>
+
+<t>Check:</t>
+
+<t><list style="numbers" type="1">
+  <t>card_values is not empty, and its length is the deck size of the named
+run, which a member takes from that run's DealParameters.</t>
+  <t>The lengths of c, z1 and z2 all equal that deck size.</t>
+  <t>The named run exists, is a run of profile 3, dealt position to_one to
+the value's owner, and has closed that deal round.</t>
+  <t>Yq is the run key the owner published in round 0 of that run, and A, B
+and the published shares are the ones that run's state holds.</t>
+  <t>The pair of run_id and position is not already in used.</t>
+  <t>With T1_k, T2_k and T3_k recomputed from c_k, z1_k and z2_k by the
+three equations above, the sum of all c_k equals
+HashToScalar("card increment", ctx || C || C' || A || X || Yq || Tcat).</t>
+</list></t>
+
+<t>A member that accepts it sets the commitment to C', adds one to
+secret_updates, and appends the run and position to used. The bound of
+<xref target="bound"/> applies with allowed read as the set of distinct values in
+card_values.</t>
+
+<t>Check 5 is this component's business rather than the application's, by the
+rule of <xref target="authority"/>: a position is public, so a member can see a second
+claim on it, but the component can also decide it without knowing a single
+rule of the game, and a double claim is not a thing to leave to a
+application's diligence.</t>
 
 </section>
 <section anchor="open"><name>open</name>
@@ -473,19 +607,41 @@ proof context binds the owner and the label, so a proof made for one
 value does not verify for another, and a member cannot reuse another
 member's proof.</t>
 
-<t><strong>What this component does not do.</strong> It proves that a secret increment is
-a member of a declared set. It does not prove that the increment is the
-one the application's rules call for. Settlers of Catan declares the set
-{0, 1} and the component stops a player awarding itself five points; it
-does not stop a player who drew a knight from claiming the point, because
-nothing here links the increment to the card that was dealt. Linking them
-is possible with the same machinery -- a proof of partial knowledge over
-the deck, each branch proving both that the dealt position holds a
-particular card and that the increment is the amount that card is worth
--- and it is the first open issue of this document. Until it exists, an
-application that needs the link gets it by opening the dealt cards at the
-end and checking the increments against them, which is detection rather
-than prevention, as <xref target="ZTCORE"/> describes that trade.</t>
+<t><strong>What a secret increment does not do.</strong> It proves that the increment is a
+member of a declared set, and nothing more. It does not prove that the
+increment is the one the application's rules call for: Settlers of Catan
+declares the set {0, 1}, and that stops a player awarding itself five
+points but not a player who drew a knight from claiming the point.
+<xref target="card"/> is the operation that closes this, and an application whose
+increments come from a dealt card <bcp14>SHOULD</bcp14> use it rather than
+secret_increment. An application whose increments do not come from a
+dealt card -- a member deciding in secret how much of a known total to
+take -- has nothing to bind them to, and a declared set is the most that
+can be said.</t>
+
+<t><strong>Why the card proof binds what it binds.</strong> The owner's run key yq is
+fixed by Yq, which that deal run published, so yq * A is a fixed Element,
+so X - M_k holds for exactly one k. A prover can therefore complete the
+first two statements of a branch only for the card it actually holds, and
+the third statement of that branch forces the increment to what the
+declared table says that card is worth. Every other branch needs the
+discrete logarithm of G with respect to H, or of Yq, and the challenges
+sum to the hash, so the prover chooses all but one of them. The proof is
+witness indistinguishable: a verifier sees one challenge and two responses
+per card whatever the truth, and learns neither the card nor the amount.</t>
+
+<t>The proof binds A, X and Yq in its challenge, so it does not verify
+against another position, another deal run, or another member's run key,
+and its context binds the owner, the label and the position, so a proof
+made for one value does not verify for another. What the component checks
+beyond the proof is that the run and the position are real, that the
+position was dealt to_one to this owner, and that the position has not
+been claimed before.</t>
+
+<t>The owner's own decryption share is never published, so the card stays
+secret while the increment is proved. That is the difference between this
+and opening the cards at the end: it is prevention rather than detection,
+and the card need never be shown at all.</t>
 
 <t><strong>Public increments are not this component's business.</strong> <xref target="authority"/>
 gives the reasoning. The short form is that a public increment is in the
@@ -707,20 +863,16 @@ private-use range (0x8000 to 0xFFFF) of that registry.</t>
 </references>
 
 
-<?line 531?>
+<?line 683?>
 
 <section anchor="open-issues"><name>Open Issues</name>
 
 <t><list style="numbers" type="1">
-  <t>Linking an increment to a dealt card. The construction is a proof of
-partial knowledge over the deck of <xref target="ZTDEAL"/>: branch k proves both
-that the owner's decryption share for its dealt position is the one
-that opens it to card k, and that the increment is what card k is
-worth. Both are proofs of equality of discrete logarithms, so the
-branch is their conjunction and the proof is their disjunction over
-the deck. Its size is linear in the deck, which for a deck of
-development cards is small. This would turn Settlers of Catan's hidden
-points from detection into prevention.</t>
+  <t>Whether a card proof should be able to name several positions at once.
+A player holding four development cards proves four increments, each
+linear in the deck. One proof over a subset of positions would be
+shorter than four proofs, and would also hide how many of the four were
+worth anything, which four separate updates do not.</t>
   <t>Whether a value should be able to change owner. Nothing here moves a
 value from one member to another, because the randomiser is the
 owner's and no one else can open the commitment afterwards. A
@@ -745,173 +897,214 @@ leaves.</t>
   </back>
 
 <!-- ##markdown-source:
-H4sIAAAAAAAAA81c63Ybx5H+30/RoX+YUgCElGTHAu3sUqQs6YSWtCIdb5KT
-ZQaYBjEhMINMDwhBtPIs+yz7ZFtfVXVPzwBSLvtn5WMJmOlLdd1vjeFwaJqi
-WbixvWyyMi/KG3tWLZdF07jc/i5brJ23s6q2P1xc2hd1tV55k00mtbsb86M4
-SYaaada4m6rejq17vzJ5NS2zJa2d19msGWbNpqry4XLhhx+aodepw6Mj49eT
-ZeF9UZXNdkXjXz2/+t6U6+XE1WOT05pjQxs+NsWqHtumXvvm0dHR06NHJqtd
-RqC76boumq3ZVPXtDaAk6Jz32Q1Au8i2rm7H3LotDcvHZogT0N9TPu/SlY2n
-b/Miz11p/bSqncnWzbyqMXS2XizkLD9k9a095aMYa6v6JiuLD1lDsI/tO3dX
-uI1icGAvLs5oyJR2BYxZQ3im77W74cE/neJltS4b4OvHS/rmllmxGNslbfHv
-Na8lwI3oH2PKql7SRneEDWvffX/29MmjI3x8NTwfFa6ZMWbd+8aVwKTHqz9c
-nb159xyfrA10dvWdqxeEHvsHV1fDK6CTnxbTXWJjYsACPg/tPixYy0Syj44e
-fc1fazebEjEJp3ROIootSvu2rm5q2nZgX9GbunTN8Bx8MdjDHgCM6Tz0ChjY
-BOc5f3560T3PfD2bLZwlbrLnLlv8PzlBM8wJGIGaafX067ExRTlLifj2+fnz
-d5fPX3cO9Loqh7x+NsU4PtirMI/eXc0d8WZTTIWnnf2dq4tZkU0ICfSEXhFO
-sppY/5Nnv6rqicN5trm3b13uau/KBAvHT58e72Dh7N3v31694XfE2q/PLu1X
-vwauzs4vnz7pnOCAEFXNvK1m9m1WNwUR5bdltVm4/EaOc1ksVwuC2YFkvrgp
-MfSnoinBlS8L1ii0RlNNq4U/+OQx3lVltsjtWU3f6s6bV3dZac+z5U2W1Xnn
-zTNX11t7OZ1Xrlxmt3Ty7rmffObcT/Tc3zx+asxwOLTZxDcgkzFX88Jb0ndr
-6BHrV26K43mbfVIR2UNi0gc2WxEmpkxZQ1K+qkos0Myzxs6rRY4V7qBb7cQt
-qpLXaSp6uHTQjnYzL6ZzW1a2aub0VZ6SGi7pCFk+poGTbJGVUzegj6zU+ANh
-9nZkiZN0cQK+zgpP9Jhs7Wo9IZBMtoRu8gJL6egdbbMCZQdMRBrphd3CSJcR
-LERJAWqa1TWjwPAkWadosBcdkr46y7ra5m66IEWe24W7yRYj+0rGrFxJz7KG
-R7oyHxjsmpVbzMYJp3M3veW3GAvMZDdZUZI2c6ThtvQ+K4nhlllOXAfk8dhN
-th2ZH8tFcSswBAVjJ+ti0RBo/FRwYMlY2Hpd2kiZgZ6grOjYhl6N8WCe4Yml
-05SgWMmoAsj8mQZU62ZBsuzlLKtqOveykBEgaVA5Ep5akgEiO2G+gJKpq3w9
-Zd4wVymshM77e1HuHz9aQh6g9CN7ytACHR6Q+gDSdFF5onJpyPK5OoK14vWZ
-TUmvrRd0PNJjka3kqLOiLPzc5eAXooafZytnZlicGEmU70D4bAGkgEbWr5dx
-k7xygi+a0/IjnfY0fMYugc0jZ986t6ITXTqYzZqPfJaRz2BvGJGZXS0gT4YQ
-0pDHYVdVEbmVeYIFQgZ5u4SRAxBscC39XyyEBUkrgFR+ZK6K6S1xM4nXu4JY
-prsPcalvipIFlfQcRupmWZ5jDhAiXkMxw7GFnbAF0aARvdeQwrEZcaCd1dWS
-8ctj8wIc0wjKBPfVzJDCI6IRukUSyGHa+ihyiwWDPrJvqw1B96KmJXoQL4lj
-t0bEt5pU+da6BS3IGCDMvlk3ns9Jy/jA1yReYKFS9EyTLVRsPQlxcUdKMhwV
-yon2AMCMW0IOgTSh463zooExIuVTAs5qE/TPX9e0Iokx0coXQCQxwWtIM2sH
-50WssQZg6OknOnYGp7QCw2DbIDlLgpmc2CXE4g7HxhlExgbKTN7+hbiDZy1c
-RjaVcEzWsgDY9NAL4sEwRL1WlGHzoySwCHkAlWp6nkO22XV0fjMvyOwkqr1V
-IKRnmTEJrQQQycSsmUMOZwQQq76g9aNZbv1TkvngMZDUr2gVxs5AdDdrlHm1
-pP/qFUFNqN/KwWh5YgzD6ln5R3UjHYWVrt0UBEYm6h3kWKndvg1229zfs6H/
-+HEkuigXw016o4FCZ51eTaChVEbAN7VbYmtiRWIRoTKhwjekqdJz8VgiRQ2l
-0li4f6I9sPJiy/o8MVDB3rAQZSbaD+9EFWfKuhMQUaZgYwkoAIbgK1Jd35j4
-BhuLBWAmrJ2ofLGC8C+JQRl/iTlMXpuAyKiMIhdDBZWEcXh2Iyj505ZJPFRi
-Gn+Mzdg+B9FUJQbWSAST0QPuVIvfnklsK9tIuDitHZWJzAyyUCFmiXR2JBFz
-h+q3Dc7PRrSpaCGKRnaV8pfedvXwKDmLanmc5pTAnxBHDEiueFnwRdgNZixg
-/TSceZUVLIdqkOl0BAPJmoSd7QuhezAoqu8SrDSR9wB0iZMIjTJWpgNSO9Ns
-7Z0Oi6xZ+FSm+FhBhMhBrIvJWrgdPpmCwljFaS/Bt4TgoIQY58xh2KUgVtyU
-gTVKXbZHQISITMIeL3kmF3YtVRzABZBWYmsIM9kc6Lpa/CLSkNa2mnYpujWJ
-fNmKrVcn1lek3FKnSkjJqtuC84NCZ3Iq9C2/BflJCcav1V4w5XxyXIJLWCEZ
-JAZlXm12uLaA9NzpOg2xD08kHBQNLTTPcpaps6q8o9cQKQ0L4cOoiOHgcOuQ
-BPD24IcfL68OBvKvff2GP797/h8/vnr3/ByfL1+eXlzED0ZHXL588+PFefup
-nXn25ocfnr8+l8n01HYemYMfTn9/IDQ+ePP26tWb16cXB0BH0zErEAUi7gSM
-Qf7YijAFX9iTrvNTYjp2GO2zs7f/89/HT8gs/IJCzEfHx0/JLMiXb45/Taoa
-qC1lN1YU8pUwuoVxIu7AKnAlptmKjPYCKtEz5ksLohA2H/4RmPnT2H47ma6O
-n/xGH+DAnYcBZ52HjLPdJzuTBYl7Hu3ZJmKz87yH6S68p7/vfA94Tx5++2+L
-gqRjePzNv/3G9KO5tVfHnSix7PneA/qsqRg44qSd7u8/kY8hy0khaYPoqyan
-niJ3b4PCubq4JHVEHlDZSChIauxmnSFcJrWBJdSOJbuJDIvYIX4raF3Sy9Wj
-r74yOuzp14BwUyOdV0LEC9gduAVs758vnHAbQnLyF4gfaDscDlmWjx+J20hw
-5PBL4oWXmZ9fVTLycJFRRDpA4Jw9CCZEF6kmDcVhLmduIg6jkJeV5JPRE/i1
-HeDYhvPcl6fDr44fQZFzEHmAHM4frmzIE9oD5lzL+zKmsfUAahhZxxLO4cgK
-iHqwvTCGQwcgCauGdYw+JwVUqAtDULSgP2bgbQL8DuwmwM7mlL3zNcnv40eH
-xQNGMr59/YS/wacAbkrXIGtJUJBvzdEZqzCQtptcRVZRXcj7L6I7+ZEGf5G8
-AoMZ87e//c02xHwdlhK2s/ec4AAk30RP5MTGP796aI+g54/tw1/FkV8/IQfg
-hlToOncn5qM9ZYtzYrprylOxEC7/9ne/OWnXZMqxp6nWsyjpHzE9tNFHCnb1
-O/kWtLAjl0yXxRnqO5cfHj0Y8APysGauaA6P9TstR5Q8fKRfD0kAHtCKb8pz
-BzeWBK0PqVAF5tfV3bOTyaSIjKTtfaAjDQIN1B1RpFSr7K9r5cXuQTdqpiTK
-CuMD07UW9yRFmdjKa3YcTlqEqQltUTWA1V8Szya0oXMISq/XK2Sx/Ammw3hy
-ILSLbg5L2jVSxAfaCXAJAsl8XOctNhO+4ECri0N+FNC3yKKHJ4QOXM1M3SdM
-56V6OsBvf94FKbsTsLnGIlCrFHst8jbIUIkgz9Qhwy421uH01xh+nRcs2Rle
-IUm1sz4hu6obUbvMKcGXKfFEVQvrUXL987W48c6Qw1on/mvt/kIqBH5IIPaG
-w/ogeiEoEKEb4G8eYKLAMXjszBEmH/3X14/FoNOCHdJpnG7dctWQgpdYAQ6S
-YQcJpIK/irCH9tBd9YSZn6pDvXMeuH8pe/LeXYYTZSboncLnFPhqJ8KALCve
-GU3whPxAG4QTMJI+kHXHpGQ5dCMVC1+k9X23EtIZikFY772uVLeZrjtrbxzR
-K6N4xGu4pnsTTC8GibsaxzFOWXGal/a7nhk5oGFkfXjKNYUjP/8s5H8gHMg4
-iy85ycA2it19V06rnFFs/yxag/j5z2CQNP6tEgTdCRE4c0SLVUvyqImPkIPh
-/c4Ivjv70L6wv6SnD+1LhYK96KxlrDvQue6b5hlnbyJzDWS8g+P8kmyfuOea
-BI2mlnlFH7IoQDbaiCSNI8i+58VsRrDAP9fAJx4IRlGXDakeChHJbt/fk2Yj
-eiOEFnpLupc2noMv5XmGpMdQhDGSTvMREs1x1v49x3hZjLoFb9PmPWFuh4j4
-oFaaF/4/EJV58s0KYEmssdcOf860SZIrWjYVvKi8o41TAWxfPNYXCNoOn/Qs
-YVBtEbS+2v1XbEC77BkD3V9zj8nreAOl26QioNZI2XSaGNU4C/Erkl5Rnyuk
-vbkf/tm57UmkfPYJv+ZODFayUyueJ10s7yB4hwIgVKDFjkey18VQui/ImtjD
-sN6PrIFHcbEHuh/zUoaEKtNmnCCjSzUdcNKd1ee7ccBB7hZN1hvc58VxD506
-oDcLjJqC1cGRlDBkxscOOpBzzMCAPa9AEKEuwWmJtBpcYXkM3bCqvNaGOdJu
-87GhTAUO6aHVXIbdJFK7zGYOj34i3XDB2iAqttTfiN74q/PxP+KL69GCsonE
-/oSHFSVI/KxmnpwPlpSzVuWOi0g+berr7nd2gd7Wy/0HmfLvMndQBau6qPow
-9NJtTJzarRYZylI977kkzb4PEWm6rpEMv+8K9tWzS4hkICfZgR1aHsa311rq
-uL515Egl1BwY+9k/BzFWFc+IfIYEADUs3xMLitANBCHBQhc5clbNdmQxBAIw
-4BNb99d1tvAyuPUsTfQsW/KLaxlXhdWOGUNizOm6rrsqeWC0vuHFV+OiW7oi
-h7gTx0lEjRuaTTEljcJ1GK19Tpwrjb4f7CEJSu+cVL8hTLKZ/EJxYIzooaQA
-KPn/US8Jm2IoMMRAqjNaSfBwo7h0oMUM/tzqaPZZpDKsvnmniGy4/oCDcgY7
-JlHl8A2500ijsjcy6gRsgA5bDUzPLQ7P2XsQYS2SCnCQOekW0loi49CLg7sb
-QyjS1KdFpIFF2uBEXBRZaYHE99a49xTK+Dau0NGhhB22UFhYBymB+kaAAMrF
-B9PMLpuEkX3eQSlJy7rRfFnXxI/Vff2SpO+MfNccPqzIhKhlF62MRjjYjmur
-Kbq7FZmkAAMayuFQZpW3RNHx5zP6zBWB98QnNVpzQAJ226KI0UojgDfg1gqR
-ynj2ZbZlPRtR1OJuZH+aO637uZiwFyxpM0RaLiRZrdcLOgOKeExtHdsdQ6rY
-4+NAJR3tBK0dEqzc30vnDIkNwimUkDfzrRwmL+4KpCbD6nVxM4efH0S0b9mN
-eSfp/bakBQTFCkQMD9qaf154Lpx2CpExcGgR0dYmQpiaOGkjckMX22T5gGlD
-005aCrVy0odceV+sYKoaeT067k+EIMj5OWObeHRozwbJjlxZwVHFXIY+hzRA
-m1cSNJwTfyvgf2z+FAK1eYVQLUUDFGPm9xRdTSy6SkE7RQrimoAUmAkNR+DU
-3pLla0TGzq9vCYhzOkQA5PZPrbSF0A2jYG0FNOveZ9NGiwSW3zSSYhYMrApU
-ocKRjbrAGzkRkCaq9VYbLzjp0OgsmaNuM3E1bYxZH65vOcjrKA0I2JpsC5Nt
-kk1vN1mde1UeV3wwmscQD3mlh3wQ/QNAbu0vvrMNjW1o7KaNkF81kr2RSn5w
-nNCvFL24OeHLlQHxED4tmIX9SfZo0avrI4SNV9fH+Gc0Gsm3cnhspoAiJBA0
-VX4Q+ZA8AoShNPqM//qSJ9KiDwypN0yc0qkOtRSL07UHemA+yJAN8RNGP2Se
-i0mwaLODR3v25SB0QinC5RuhbxDyNZxxRtAeuIoMMiziWDO25U0zZ66TSt4H
-OyHyikeSjEjY8kR6WAijTKzaKXE5WN5HuIR1BoLkcHwuTF3fPviX0CmBQEd3
-Z9OpWzUsd166d1wvCUMLRMPDarnq2XRVjHDOSBkS2HDMWm0oHU8+UQtJJjCp
-42pCot37O11AlUWrVSLzZqEEKgPhJTCWlY6cF5P6hKbO9ilNI+ZJw6tdxYkz
-f15T2tPSaGeeACJdSQrFQtOmim/yRxpePcs73lbRmNCpl3YbgFdqTqvoy5Dm
-A3c/4wPefyGnA2nVZGtbEBkidY7S3iCuemr7RwxKtAfBePrm0bEj5Oj4dL/s
-5zgf2mVRHiqTP+BA4NtAtW+/+/uTs/ftZCboBGkI7e4LuTUdP05YqtsVM2CF
-b/ruhZUuG5bNLjd24FJEIAmn3Z3qm7aNQTtrdk194i7qacyefDAS5uxEiGuI
-smlMKbpZE3sCxN8oIvukQTSdGxGSr8yuyy4apcv3MdvX8dG0XYvDG5T5OpF/
-6NpsO3lCI0+0yGVVDjWhyl38Wdnp6oqtsSmeSI9AKNh/0cW1Q8nHjjjCG5qV
-xImQlkTaLeCPl6Uj2kIbzEQMNJ1ylvSdeGk8eSse+RVT+f4LpFI5C5LCGnvZ
-/D/TlWL6XSkx5BHOGrRqLbwLgVNsyi238NP2tpyM0QB5dl3YJIS7o69skevr
-YiAWu21P4lJtb0KveSnO7z2n5RgGEw7OJ/BzPXWrdCVaypK5S1JJNZq7+Fwz
-cktCO3KXOVtUpM1U6ZETtadt1hLUaM8BSsHa8xb6kf6JrDxXjn/Q03Gz7gV3
-O95/EfO2ieaUhnKftpMnrSLMg4nQgZrc+xXzDzxCky1tRaVPfR0QxLPXmEUQ
-p1nlEJ9oeKDt4ZVsUMaOYjRnhJ4/xGSSSQhmp9UAKC/UN2uMmgAm7m0O7qRW
-kdHGdJV26HnubYuN56RTm2oZ6iasbgY2Jk2atnnQ7sktqKLiJEpimNu+DYyS
-/uqAOFoHiwZ6dHZiwtBhvTScTecVTHXISnB3LyFUyuHhXImTIaY6087zgV2X
-Ysl7AEmrNsMkfWNyjE9rvFY5pPpGmriyLZOTm7PQxwxd7xuhfE9BSRMoY9+3
-h5KajieP0yHhpG1BcvRAw8TJCkE6mmy6nZCo2RIvYk3pFVxyHyKrYBNuU0ji
-aELBfWhR1sEt1iGT4pi0VzlIJaOVOtZ9eogvVKWze9Z28IabDpNCk4bscgFi
-RM1o+TKL6iajHeakgDyplBVDBJDnhU4h5OQMKNp9R6QtaF+nrbFoR6FRbEXJ
-qoXGeg5lwc1hG9tuI4rXoZmZPeIXsbk1uVrCuiDrFzA3lW0rf1K675Tm2Ej3
-2xGk9f8fajsmInPgrESWY/SqpAgm4MRKRJx4KUEcF04dB97yRPa+cyE51oEL
-gpBUisDQ4Diy5yLpE9p4Om+5P0aPsTkTT0EE9om1S1dZF8HNZN3sNmXKqokW
-UzFvhW4Pd9AKL3Zo91IWFOTGjIyIZBHTBpvMG+LpvlYjfCycpELHiRRxS2nS
-jMoIQz0Hy0iDT7BMoROG3sAVTJrPWyzndYa0CrGr8/N+rhYcFdb3iiTDFWTN
-G+G+A4mARKOJmR3hLhlbIS4kJ7elsmbKWkXzvQ3fhlgQ+dxC86bYNDgIN9Ig
-FgvXwWeulAWJdkFz7B8quXJO5cboHNK+E3sWTVv0iOy0p6oxMOzjq7/M1Zrc
-6k01sY5lP5Exa9kdCsc08cZCayV5720SeWWJKEs5IakZEHXROGpCfMfZ7LaB
-WqIMvUbVm8vaFIoXXoZ4Y926fYudTstNaLfhXK3M4I50lXftnIg8focbkVtJ
-k5ecj1JFn1hnCRHWbEB5iJLyS6/IMubhw5+EzzthQ5vbrEYPH0KHaz5Pg949
-Ks50AiebXlhgIxCX5JV60pVUQEy4OPe5XPG+O1MxAGG2cY25PxrY448pr+np
-fFOtkjtEGdwl7rRvvFvMyDG4U63gTxDHt2qF5rXTSHuQbLsNPbktOcpjg0RA
-FEuVP1klso0JnR6c3F8UpTrSLQpUn04JIMEQKRaLS7aEwwsar+sucYOHRM0X
-3GPU6TxZZhB/6G5c3vyM2eH8H8cahLlbibqDZgaNsJdG20oqBiTxGuSqhuGV
-p2vuaQDgMY2zj7xtHp2dmJovwFBI0MwN4I3OL4bOito36pWTa6CCnrQtj+yP
-fMmNpoQa0OejV+Dc3jhJkCGEVw++PR1A8uoYG8kk5RL0hHFpm2Eb6iwT25KT
-4ZKch1yEku60Ve20Y38QWpD1bmNoeA82pyaxZ9F822+O5O6uUAjp5BIma482
-Zg9x7dRDzE28lCkOHhf3YDQ9DWkgTcvovWU7/Zht6sIkfW+NROdocdtfcvTO
-cSWBNPQNccsSZgiCjQ60vhctgRKyc0SVk084UHLPhjfjECHcuOVyllxkI3Z4
-u26aQKd9+qOfhDEbNo1Ll/VesJhws6Cgha9QkovUqo1I78aIpmWKXbLB9cUH
-B0LEBF7lpT0yFnVhgjknwqF4yKkGpWlYaZ7uEiMuFPqQk1wOJvQxZ2QCdguF
-iX0dQozWr59wgzaN5nuGYnw/uOiUoGlRYszjR9/oUC4k6eWoRN3qsNFX9rZY
-VO3QjDNCWHBDIGyHs2pdBwsv902DU21P1QXfd+JMKzMcoPwUb9a8YxJfFJwN
-aCVA0w4taR1+aABeSKgGicUhao+DFGgzb+sTCokN2Jq9+Z0BmjxBogE41ZJx
-G7TKNcRZ7INMuLP1rvmCBhQIuYyl3hlC+XJSLBCCFXJPaZ+I8ijcruxUqgnc
-VOkO5AEZLiOuGq7YaN5rKhYUl2U3SRlXxCaEBxKGttIjqW6RIVyuCvat9UH4
-lTgSevOXn9TkzxZCtvQXASoWu3bj9CraTtiiR+4Fb50UvF7nLrxptAjNfVmh
-jXRab1dNdVNnKJKrpZyscQGZ4stGnWjwQ9emyOrCEW0lIKl08yY9j0r8p92M
-AF80av1V1YNZ6JhAnWsrKO2T3XAVhumTV9LpADLFshd7A7iHzY536NDehkvj
-sZ0qcXA2WbmTaNB2DQr3pvMWLs4YcK1JIgLNtbNEvjp9fbonXdC5++XJ9eFx
-EJg8TwJadYFwM6a98nG1XTlv8KsyHr8kY8zPemHkZ/sax/xZf4LCHfoH9OUd
-KnJLuVCEb+zlT2mY+Xk4HO78T6tdPTt/TENRf7jmH2W5Dn1O13e60YuzweVv
-sSGW/P7M/if9oRXvx/KTIN8dvCZfEGAnDE1gH5ACEi+Fz5t56LuYLCRqIWBf
-hq45acI7ev/90bPHgZLhWvoQryTZfnj0/pujoyMgi8bSnwc2XMUNSNKfWkB1
-GUThjsNX8KKIGMetN8nl/sT9zBI/KKSzS2nl0y6K1qdEhWi/W2mDWxluksll
-q3HwL29DPAEHE8u0P2mAkOhLNoWQTuzp5/B6uEOk8X0ntBW7uEwlOTg+DnuY
-t4PP+KSb6IiiHwCLsDc6ss/g+/J93fhLLxyFQxMj2bCTWPKqDBiSkOLwmnon
-LP5lXU5jcisGrO0QWjEOYd/c2ohHhFBe7DEMCdkJudjYuu/ijUjXlGIeC+Tk
-mi2q1VLbQHMuFPklqQqtG4lCbtZ1uffKs/hdTGn58QkOcloPl1uIWtd2ZB61
-fUAhIU6OJvZAqhrxCqd1mY213vo6DYukJJdhR5nNG0I/BK1UtQFveqE5SZFp
-JIlmTmUntRGsZhb6IwzsX/SyEG36HNf3QQBa1s8Q7okpc5oBQa+cdmJVpA1D
-ta+FQfVY6TYMR+kCifSpztYoXaP5dQhnmIdH5nG3qUpcjV10JiF1ML24rc7o
-Q9KKAJArxZIM5/iDuI1c5alGrfJaC80j8yQh4p4MNuxEW+9IfjUDBaVJuNTd
-+RmIpkppCPQHurGdanWm5qfxYxaNLNImzOSnQ/CzQZpo5z4erKu3qqMSjJOw
-hOSV5KcIpkFRyY+h3Y+ltOHy7w5mGXEG1PXVm/M3I/O/S9QqfThOAAA=
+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
 
 -->
 
