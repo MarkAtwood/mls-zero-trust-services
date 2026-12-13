@@ -184,3 +184,27 @@ def decrypt(B, Ds, rc, m):
         if card(rc, k) == M:
             return k
     return None
+
+
+# --- exclusion keys, for a card dealt to every participant but one -----------
+
+def key_commit(rc, e, K):
+    """KeyCommit(e, K): what a generator publishes so the complement can
+    check it was all sent the same key."""
+    return hashlib.sha512(b"MLS ZT deal exclusion" + rc + u32(e) + K).digest()[:32]
+
+
+def seal_key_nonce(rc, e, K, leaf, rnd, index, nk=16, nn=12):
+    """The AEAD key and nonce that seal one share under the exclusion key of
+    the participant at leaf index e.
+
+    The nonce takes the leaf, round and item index of the share, so that a
+    key that seals many shares never repeats a nonce. nk and nn default to
+    AES-128-GCM, the AEAD of MLS cipher suite 1.
+    """
+    base_ = rc + u32(e) + K
+    key = hashlib.sha512(b"MLS ZT deal seal key" + base_).digest()[:nk]
+    nonce = hashlib.sha512(
+        b"MLS ZT deal seal nonce" + base_ + u32(leaf) + u32(rnd) + u32(index)
+    ).digest()[:nn]
+    return key, nonce

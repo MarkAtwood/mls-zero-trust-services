@@ -15,14 +15,18 @@ with no server and no trusted party.
 - `draft-atwood-mls-zt-ballot.md`: profile 2, Open Vote Network
   ballot, and profile 4, anonymous veto.
 - `draft-atwood-mls-zt-deal.md`: profile 3, mental poker with
-  Terelius-Wikstrom shuffle proofs.
+  Terelius-Wikstrom shuffle proofs; a card dealt to one participant,
+  to all of them, or to every one but its holder; and a card passed
+  from the hand that holds it to another.
 - `guides/`: guides for constructions not yet specified, with a
   catalogue in `guides/README.md`.
 
 Background survey: `research/2026-12-11-mls-fair-games-primitives.md`
 (its `specs/` paths name local copies of the cited drafts and RFCs).
 
-Test vectors from emls-zero-trust are in `vectors/`.
+Test vectors from emls-zero-trust are in `vectors/`. The except deal
+and the pass of the deal profile have reference checks in `ref/` and no
+vectors yet, emls-zero-trust not having implemented them.
 
 ## Reference checks
 

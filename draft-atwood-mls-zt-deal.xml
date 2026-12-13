@@ -28,7 +28,7 @@
       </address>
     </author>
 
-    <date year="2026" month="December" day="12"/>
+    <date year="2026" month="December" day="13"/>
 
     <area>Security</area>
     <workgroup>Messaging Layer Security</workgroup>
@@ -41,9 +41,11 @@
 
 <t>This document specifies how members of a Messaging Layer Security
 (MLS) group shuffle a deck that no member can order, and deal cards
-that only their recipients can see. This is mental poker, with
-verifiable shuffles. It is a profile of the public key run component of
-the serverless zero-trust services framework for MLS.</t>
+that only their recipients can see. A card can also be dealt to every
+participant except one, which is how a game seats a card facing out,
+and a participant can pass a card it holds to another. This is mental
+poker, with verifiable shuffles. It is a profile of the public key run
+component of the serverless zero-trust services framework for MLS.</t>
 
 
 
@@ -56,7 +58,7 @@ the serverless zero-trust services framework for MLS.</t>
   <middle>
 
 
-<?line 70?>
+<?line 72?>
 
 <section anchor="introduction"><name>Introduction</name>
 
@@ -64,6 +66,13 @@ the serverless zero-trust services framework for MLS.</t>
 all need a deck that no participant can see into, and cards that only
 their holders can read. This document specifies that as profile 3 of
 the public key run component of <xref target="ZTCORE"/>.</t>
+
+<t>Two games want the opposite of a private card. Hanabi and Indian Poker
+seat a card so that its holder is the one participant who cannot read
+it. Others move a card between hands: Hearts passes three cards before
+play, and the player that passed them still knows what they were. Both
+are dealt by the same construction, and <xref target="deals"/> and <xref target="pass"/> specify
+them.</t>
 
 </section>
 <section anchor="applications"><name>Applications</name>
@@ -89,6 +98,19 @@ claims by showing its card.</t>
   <dd>
     <t>Give each participant a secret slot number, as anonymous broadcast
 needs. Card i dealt to participant i is its slot.</t>
+  </dd>
+  <dt>Cards facing out:</dt>
+  <dd>
+    <t>Give each participant a card that every other participant reads and
+it does not, as Hanabi and Indian Poker do. The card is dealt with
+the to_all_but_one kind of <xref target="deals"/>, excluding its holder.</t>
+  </dd>
+  <dt>Passing a held card:</dt>
+  <dd>
+    <t>Move a card from one hand to another, as Hearts does before play.
+The holder passes it with <xref target="pass"/>. A pass adds a reader rather than
+moving the card: the passer goes on knowing what it passed, which is
+what Hearts wants.</t>
   </dd>
   <dt>Card and board games:</dt>
   <dd>
@@ -148,12 +170,21 @@ discussed in the open issues.</t>
 <figure><sourcecode type="tls-presentation"><![CDATA[
 struct {
     uint16 cards;
+    uint8 except_deals;
 } DealParameters;
 ]]></sourcecode></figure>
 
 <t>cards is the deck size m, from 2 to 1024. Cards are numbered 0 to m-1.
 The application gives each number its meaning, such as a suit and a
 rank.</t>
+
+<t>except_deals is 1 if the run deals any card to every participant but
+one, and 0 if it does not. Only such a deal needs the exclusion keys
+that round 0 then carries, so a run that deals only to one participant
+or in public sets it to 0 and sends none. A member rejects any other
+value, and rejects 1 when there are fewer than three participants:
+with two, every participant but one is the other one, which to_one
+already deals to.</t>
 
 </section>
 <section anchor="notation"><name>Notation</name>
@@ -209,6 +240,27 @@ struct {
 } Ciphertext;
 ]]></sourcecode></figure>
 
+<t>The exclusion key of the participant at leaf index e is a random
+32-byte secret K_e, held by every other participant and not by e. Its
+commitment, and the key and nonce that seal a share under it, are:</t>
+
+<figure><artwork><![CDATA[
+base  = RunCtx || uint32(e) || K
+
+KeyCommit(e, K) = Hash("exclusion", base)[0..31]
+key             = Hash("seal key", base)[0..Nk-1]
+nonce           = Hash("seal nonce", base || uint32(l) ||
+                       uint32(t) || uint32(x))[0..Nn-1]
+]]></artwork></figure>
+
+<t>Here Hash(label, data) is the SHA-512 hash of "MLS ZT deal ", the label
+and data, concatenated; Nk and Nn are the key and nonce sizes of the
+AEAD of the group's cipher suite; and l, t and x are the leaf index,
+round and item index of the share being sealed, as in its proof
+context, so that no nonce is used twice. Sealing a DealShare under K_e
+encrypts its serialization with that AEAD, that key and that nonce,
+with the share's proof context as additional authenticated data.</t>
+
 </section>
 <section anchor="round-0-keys"><name>Round 0: Keys</name>
 
@@ -225,14 +277,55 @@ z = r + c * y
 
 <figure><sourcecode type="tls-presentation"><![CDATA[
 struct {
+    uint32 recipient;
+    opaque encrypted_key<V>;
+} ExclusionShare;
+
+struct {
+    uint32 excluded;
+    opaque commitment[32];
+    ExclusionShare shares<V>;
+} ExclusionKey;
+
+struct {
     Element Y;
     Scalar c;
     Scalar z;
+    ExclusionKey keys<V>;
 } DealKey;
 ]]></sourcecode></figure>
 
+<t>keys is empty when except_deals is 0.</t>
+
+<t>When except_deals is 1, every participant needs an exclusion key, and
+each has exactly one generator: for the participant with the lowest
+leaf index the generator is the participant with the second lowest,
+and for every other participant it is the participant with the lowest.
+A generator picks a random K for each participant e it generates for,
+publishes KeyCommit(e, K), and sends K to each participant in the
+complement of e other than itself:</t>
+
+<figure><artwork><![CDATA[
+encrypted_key = SafeEncryptWithLabel(leaf_key, ComponentID,
+                                    "deal exclusion key",
+                                    RunCtx || uint32(e), K)
+]]></artwork></figure>
+
+<t>leaf_key is that participant's leaf HPKE public key in the epoch the
+proposal is sent in. The generator sends K to neither e nor itself; it
+holds its own copy.</t>
+
 <t>Check: Y is not the identity, and
-c = HashToScalar("key", ctx || Y || (z * G - c * Y)).</t>
+c = HashToScalar("key", ctx || Y || (z * G - c * Y)). Further, keys is
+empty unless except_deals is 1 and the contributor is a generator, in
+which case it holds one entry for each participant the contributor
+generates for, in leaf index order, and each entry's shares hold one
+entry for each participant other than its excluded participant and the
+contributor, sorted by recipient with no duplicates.</t>
+
+<t>A participant that unseals an exclusion key whose KeyCommit does not
+match the published commitment complains, as <xref target="complaints"/> says. It
+<bcp14>MUST</bcp14> do so before using the key.</t>
 
 <t>When round 0 closes, every member computes the joint key PK, the sum of
 all Y. The starting deck is (identity, M_k) for k = 0 to m-1. Members
@@ -333,16 +426,34 @@ values.</t>
 Position p, from 0 to m-1, is its entry p.</t>
 
 </section>
-<section anchor="deal-rounds"><name>Deal Rounds</name>
+<section anchor="deals"><name>Deal Rounds</name>
 
-<t>Rounds 2 and later are open rounds, called deal rounds. In each, every
-participant contributes the same list of targets, and its decryption
-shares for them.</t>
+<t>Rounds 2 and later are open rounds. Each is a deal round or a pass
+round (<xref target="pass"/>), and the first body stored in it says which. In a
+deal round every participant contributes the same list of targets, and
+its decryption shares for them.</t>
 
 <figure><sourcecode type="tls-presentation"><![CDATA[
+enum {
+    reserved(0),
+    deal(1),
+    pass(2),
+    (255)
+} RoundKind;
+
+enum {
+    reserved(0),
+    to_public(1),
+    to_one(2),
+    to_all_but_one(3),
+    (255)
+} DealKind;
+
 struct {
     uint32 position;
-    uint32 recipient;        /* 0xFFFFFFFF means public */
+    DealKind kind;
+    uint32 leaf;         /* the recipient, or the participant that
+                            cannot read; 0xFFFFFFFF for to_public */
 } DealTarget;
 
 struct {
@@ -353,10 +464,12 @@ struct {
 
 struct {
     DealTarget target;
-    optional<DealShare> share;
+    optional<DealShare> share;   /* in the clear */
+    opaque sealed_share<V>;      /* sealed under an exclusion key */
 } DealItem;
 
 struct {
+    RoundKind kind;              /* deal */
     DealItem items<V>;
 } DealRound;
 ]]></sourcecode></figure>
@@ -372,37 +485,201 @@ z = r + c * y
 ]]></artwork></figure>
 
 <t>Here ctx has the participant's leaf index, the deal round number and
-index p. A participant includes a share for every target except one
-dealt privately to itself. A recipient never publishes its share for a
-card dealt to it privately. It computes that share itself.</t>
+index p. Which field carries that share depends on the target's kind:</t>
+
+<dl>
+  <dt>to_public:</dt>
+  <dd>
+    <t>Every participant fills share. Every member reads the card.</t>
+  </dd>
+  <dt>to_one:</dt>
+  <dd>
+    <t>Every participant except the recipient fills share. The recipient
+fills neither field and computes its own share, which is the one
+share nobody else has, and is why the card is its alone.</t>
+  </dd>
+  <dt>to_all_but_one:</dt>
+  <dd>
+    <t>The participant named by leaf fills share, in the clear: its own
+share tells it nothing it did not already hold. Every other
+participant fills sealed_share with its share sealed under that
+participant's exclusion key, and leaves share absent. Every
+participant but the one named then reads the card.</t>
+  </dd>
+</dl>
 
 <t>Check, for each body in a deal round:</t>
 
 <t><list style="numbers" type="1">
-  <t>If another body in the round is already stored, the list of targets
-is the same, in the same order.</t>
+  <t>If another body in the round is already stored, the kind and the
+list of targets are the same, in the same order.</t>
   <t>Each position is less than m and appears once.</t>
-  <t>Each recipient is a participant's leaf index, or 0xFFFFFFFF.</t>
-  <t>No target deals privately a position that an earlier deal round
-dealt privately, or dealt in public.</t>
-  <t>A share is present if and only if the recipient is not the
-contributor.</t>
-  <t>Each share verifies: with R1 = z * G - c * Y and
+  <t>Each target's leaf is a participant's leaf index, except that it is
+0xFFFFFFFF when the kind is to_public. A kind of to_all_but_one
+appears only when except_deals is 1.</t>
+  <t>A position that an earlier deal round dealt appears again only
+with the kind to_public. Dealing it a second time to a reader would
+leak it: the shares published by the two rounds would together be
+every participant's share, and every member could then read the
+card. Showing it is the one safe repeat, and <xref target="pass"/> is how a card
+reaches a second reader.</t>
+  <t>Each item fills exactly the one of share and sealed_share that its
+target's kind requires, and leaves the other absent or empty.</t>
+  <t>Each share in the clear verifies: with R1 = z * G - c * Y and
 R2 = z * A - c * D, c = HashToScalar("share", ctx || Y || A || D ||
 R1 || R2).</t>
 </list></t>
 
+<t>A member outside the complement cannot check a sealed share, and does
+not try. A participant in the complement checks each share it unseals
+by the same check 6, and complains if one fails (<xref target="complaints"/>).</t>
+
 <t>When a deal round closes, each member decrypts, for each target it may
-read, M = B - (sum of all participants' D). That is every public
-target, and every target dealt privately to the member itself, using
-its own share. The card is the k with M_k = M. The member passes the
-cards it learned, and the list of targets, to the application. With
-valid proofs, some k always matches.</t>
+read, M = B - (sum of all participants' D). That is every to_public
+target; every to_one target dealt to the member itself, using its own
+share; and every to_all_but_one target that does not name the member,
+using the shares it unseals with that participant's exclusion key
+together with that participant's share in the clear. The card is the k
+with M_k = M. The member passes the cards it learned, and the list of
+targets, to the application. With valid proofs, some k always matches.</t>
 
 <t>A deal round in which the targets list is empty ends the run.</t>
 
-<t>A card dealt privately can later be shown, by a deal round that deals
-the same position in public. Its holder then publishes its share too.</t>
+<t>A card dealt to one participant, or to all but one, can later be shown,
+by a deal round that deals the same position to_public. Every
+participant then publishes its share in the clear, including any that
+held the card.</t>
+
+</section>
+<section anchor="pass"><name>Pass Rounds</name>
+
+<t>A pass round gives a card that one participant holds to another.
+Hearts needs it: each player chooses three cards from its hand and
+passes them before play begins.</t>
+
+<t>Check 4 of <xref target="deals"/> forbids dealing the position again, so a pass
+does not deal it. Every share but the holder's is already in the group
+state in the clear, from the round that dealt the card. The holder
+therefore sends the one share the new reader lacks, and sends it to
+that reader alone.</t>
+
+<figure><sourcecode type="tls-presentation"><![CDATA[
+struct {
+    uint32 position;
+    uint32 recipient;
+    opaque sealed_share<V>;
+} PassItem;
+
+struct {
+    RoundKind kind;          /* pass */
+    PassItem items<V>;
+} PassRound;
+]]></sourcecode></figure>
+
+<t>A participant passes position p with</t>
+
+<figure><artwork><![CDATA[
+sealed_share = SafeEncryptWithLabel(leaf_key, ComponentID,
+                                    "deal pass", ctx, share)
+]]></artwork></figure>
+
+<t>where share is its own DealShare for p, computed as in <xref target="deals"/>, ctx
+is its proof context with the pass round number and the item index, and
+leaf_key is the recipient's leaf HPKE public key in the epoch the
+proposal is sent in.</t>
+
+<t>Check, for each body in a pass round:</t>
+
+<t><list style="numbers" type="1">
+  <t>If another body in the round is already stored, its kind is pass.
+The lists of items are not compared: in a pass round each
+participant chooses its own.</t>
+  <t>Each position was dealt to the contributor by an earlier deal
+round, or passed to the contributor by an earlier pass round, and
+appears once in this body.</t>
+  <t>Each recipient is a participant's leaf index, and is not the
+contributor.</t>
+  <t>sealed_share is not empty.</t>
+</list></t>
+
+<t>A participant with nothing to pass contributes an empty list of items.
+The round still needs a body from every participant to close.</t>
+
+<t>When a pass round closes, each recipient unseals the shares addressed
+to it, checks each by check 6 of <xref target="deals"/>, reads those cards, and
+passes them and their positions to the application. A recipient that
+finds a share which does not verify complains (<xref target="complaints"/>).</t>
+
+<t>A pass adds a reader. It does not move the card: the participant that
+passed it computed a share and goes on being able to read it. That is
+what Hearts wants, where a player remembers what it passed. A game
+that needs the passer to forget cannot have it from this profile.</t>
+
+<t>This profile does not make the choice of what to pass simultaneous.
+Every body in a pass round is in the group state as it arrives, so a
+participant that contributes later can see which positions it is being
+passed, and can unseal them, before choosing its own. A game that
+needs the choices to be simultaneous, as Hearts does, commits to its
+positions with the commit-reveal component of <xref target="ZTCORE"/> before the
+pass round, and the pass round then carries only the delivery.</t>
+
+</section>
+<section anchor="complaints"><name>Complaints</name>
+
+<t>Every value a deal round publishes in the clear is checked by every
+member, so nothing in <xref target="deals"/> needs a complaint: a body that fails a
+check is rejected and never stored. A sealed value is different. Only
+its reader can check it, so a participant that seals a share which does
+not verify, or an exclusion key that does not match its commitment, is
+caught by nobody else.</t>
+
+<figure><sourcecode type="tls-presentation"><![CDATA[
+enum {
+    reserved(0),
+    bad_share(1),
+    bad_exclusion_key(2),
+    (255)
+} DealComplaintKind;
+
+struct {
+    DealComplaintKind kind;
+    uint32 round;
+    uint32 item;
+    select (DealComplaint.kind) {
+        case bad_share:         DealShare share;
+        case bad_exclusion_key: opaque key[32];
+    };
+} DealComplaint;
+]]></sourcecode></figure>
+
+<t>The evidence of a complaint is a DealComplaint. A member checks one by
+unsealing nothing: it takes the value the complainer published and
+checks it against what the accused's slot holds.</t>
+
+<dl>
+  <dt>bad_share:</dt>
+  <dd>
+    <t>The accused's slot in that round holds an item at that index whose
+reader is the complainer, and check 6 of <xref target="deals"/> fails for the
+share given.</t>
+  </dd>
+  <dt>bad_exclusion_key:</dt>
+  <dd>
+    <t>The accused's slot in round 0 holds an exclusion key whose shares
+name the complainer at that index, and KeyCommit of the key given
+does not match the commitment published with it.</t>
+  </dd>
+</dl>
+
+<t>If the check holds the run aborts and the accused is blamed. If it
+does not, the complaint is rejected, and the run goes on.</t>
+
+<t>A complaint publishes the value it complains about, which is the cost
+of making one. For a bad share the cost falls on a complainer that is
+wrong: a share that does verify is the share that completes the card,
+so every member can then read the card the complainer was passed. A
+complainer that is right has published a share that decrypts nothing,
+and the run ends anyway.</t>
 
 </section>
 </section>
@@ -415,9 +692,52 @@ and re-encryption of its input, under the discrete logarithm
 assumption in the random oracle model <xref target="TW10"/>. The generators come
 from hashing, so no participant knows a relation between them.</t>
 
-<t>A card dealt privately to participant q stays hidden from every other
-set of participants, because decryption needs q's share. This holds
-even if all others collude.</t>
+<t>A card dealt to participant q stays hidden from every other set of
+participants, because decryption needs q's share. This holds even if
+all others collude.</t>
+
+<t>A card dealt to every participant but one is hidden from that one only
+because something is kept from it, and that is a stronger requirement
+than it sounds. The excluded participant is a member of the group and
+reads everything the group state holds, and it can compute its own
+share. So if every other share were in the group state in the clear it
+could read the card, and no arrangement of public values avoids this:
+whatever the complement can compute from the group state, the excluded
+participant can compute too. An except deal therefore needs a channel
+that the complement reads and the excluded participant does not. The
+exclusion key is that channel, and it is why a card dealt to all but
+one costs a key per participant while a card dealt to one costs
+nothing beyond the deal.</t>
+
+<t>Each exclusion key has one generator, which could send different keys
+to different members of the complement, or send the key to the
+excluded participant. The commitment catches the first: a complement
+member checks KeyCommit before using the key, and complains if it does
+not match, so a generator that equivocates is blamed and the run ends.
+Nothing catches the second, and nothing needs to. A complement member
+that wants the excluded participant to know its card can simply tell
+it the card. An except deal keeps a card from a participant that
+follows the protocol and reads the group state; it cannot keep it from
+a participant that one of its readers chooses to tell. That is the
+bargain Hanabi makes at a table, and the protocol makes the same one.</t>
+
+<t>A sealed share is the only value in this profile that one member can
+check and another cannot, which is why <xref target="complaints"/> exists and why
+nothing before this needed it. A holder that seals a share which does
+not verify has not stolen anything: it has refused to pass the card,
+in a way its recipient can prove.</t>
+
+<t>A pass adds a reader rather than moving a card, as <xref target="pass"/> says. A
+participant that has held a card can read it for the rest of the run,
+and a game whose rules depend on the giver forgetting cannot be built
+on this profile.</t>
+
+<t>A recipient <bcp14>MUST</bcp14> retain the leaf HPKE private key of the epoch in
+which a sealed share or an exclusion key was sent to it until it has
+unsealed that value. Ordinary MLS operation deletes that key when the
+member next updates its leaf, and a member that has deleted it cannot
+read what was sent, which ends the run as surely as a participant that
+stopped.</t>
 
 <t>Check 4 prevents a leak. If a position were dealt privately to q and then to r,
 the shares published in the two rounds together would include every
@@ -430,7 +750,11 @@ read any card. That is left to a later profile.</t>
 
 <t>The state grows by about 2m elements and 2m scalars per shuffle, and
 about 100 bytes per share. For a 52-card deck and six participants the
-shuffles take about 60 kilobytes.</t>
+shuffles take about 60 kilobytes. Exclusion keys cost one commitment
+and n - 2 HPKE ciphertexts per participant, once, for n participants.
+A card dealt to all but one costs the same n - 1 shares as a card dealt
+to one, sealed rather than in the clear, plus the AEAD overhead on each.
+A pass costs one HPKE ciphertext.</t>
 
 <t>A cheaper variant uses commutative encryption with no shuffle proofs.
 Each participant reveals its keys at the end, and every member then
@@ -618,7 +942,7 @@ profile.</t>
 </references>
 
 
-<?line 457?>
+<?line 764?>
 
 <section anchor="open-issues"><name>Open Issues</name>
 
@@ -632,6 +956,22 @@ it brings, since a threshold key is secret against fewer than k
 participants rather than against all but one.</t>
   <t>Should members keep only the last shuffled deck in the group
 state, to save space?</t>
+  <t>Should a target be able to name an arbitrary set of readers, rather
+than one participant, all of them, or all but one? The construction
+is the same with a key per set. Nothing in the survey of games
+behind this profile asks for it: the sets those games read with are
+a hand, a hand facing out, and the table.</t>
+  <t>Should a position be returnable to the deck and shuffled again, as
+the court deck of Coup needs? The shuffle proof over the returned
+positions alone is the same proof over a shorter list, but the
+returned positions must then be dealt a second time, which check 4
+of <xref target="deals"/> forbids. Either the check needs an exception for a
+position that was shuffled again, or such a deck needs fresh
+positions and a deck large enough to hold them.</t>
+  <t>Should a pass be able to remove the passer as a reader? Not by this
+construction: the passer computed a share and cannot be made to
+forget it. A game that needs it would have to deal the card again
+from a reshuffled deck, which is open issue 4.</t>
 </list></t>
 
 </section>
@@ -645,136 +985,235 @@ state, to save space?</t>
   </back>
 
 <!-- ##markdown-source:
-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
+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
+eD1U/xfJHBnAAXAAAA==
 
 -->
 
