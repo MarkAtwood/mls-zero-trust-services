@@ -138,6 +138,13 @@ random number generator.
 
 The profile number is 2.
 
+Every round of this profile has a quorum of the number of participants:
+every participant contributes to every round.
+
+A ballot MUST NOT use a smaller quorum. A tally over some of the
+ballots is not the tally, so the exception of the core draft does not
+apply, and a smaller quorum would let the DS choose whose vote counts.
+
 ~~~ tls-presentation
 struct {
     uint8 options;
@@ -324,7 +331,10 @@ random number generator.
 
 ## Parameters
 
-The profile number is 4. The parameters field is empty.
+The profile number is 4. The parameters field is empty. Every round
+has a quorum of the number of participants, and MUST NOT use a smaller
+one: a veto that counted only some participants' choices could miss the
+objection it exists to find.
 
 ## Notation
 

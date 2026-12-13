@@ -38,4 +38,5 @@ libsodium's ristretto255, secure sum arithmetic):
 
 Expected idnits leftovers: no -00 in file names, a normative reference
 to draft-ietf-mls-extensions, companion drafts not on Datatracker,
-`/* */` in TLS structs, and the xml2rfc RFC link format.
+`/* */` in TLS structs, the xml2rfc RFC link format, and the non-ASCII
+letters in cited authors' names.

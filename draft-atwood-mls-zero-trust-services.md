@@ -322,11 +322,17 @@ struct {
 } RunParticipant;
 
 struct {
+    uint16 extension_type;
+    opaque extension_data<V>;
+} RunExtension;
+
+struct {
     opaque run_id<V>;
     uint64 opened;           /* epoch the run was opened in */
     opaque context<V>;
     uint32 max_value_length;
     uint64 deadline;
+    RunExtension extensions<V>;
     RunParticipant participants<V>;
 } RunState;
 
@@ -367,6 +373,7 @@ struct {
     uint32 participants<V>;  /* leaf indices; empty means all */
     uint32 max_value_length;
     uint64 deadline;         /* seconds since 1970-01-01 UTC */
+    RunExtension extensions<V>;
 } RunOpen;
 
 struct {
@@ -423,9 +430,12 @@ A member processing an open update:
 1. Rejects it if run_id is already in the RunList.
 2. Rejects it if a listed leaf index is not a member, or appears twice.
 3. Rejects it if the participants number fewer than two.
-4. Adds a RunState with opened set to the current epoch. For each
-   participant, it copies the leaf index and the LeafNode signature
-   key from the ratchet tree, and leaves the other fields empty.
+4. Rejects it if extensions holds a duplicate extension_type, or an
+   extension_type it does not support ({{extensions}}).
+5. Adds a RunState with opened set to the current epoch and the
+   extensions copied from the update. For each participant, it copies
+   the leaf index and the LeafNode signature key from the ratchet tree,
+   and leaves the other fields empty.
 
 ## Commit Phase
 
@@ -612,6 +622,8 @@ struct {
 } PkSlot;
 
 struct {
+    uint64 opened;           /* epoch the round was appended in */
+    uint32 quorum;           /* bodies needed to close the round */
     PkSlot slots<V>;         /* one per participant, same order */
 } PkRound;
 
@@ -622,6 +634,7 @@ struct {
     opaque context<V>;
     opaque parameters<V>;
     uint64 deadline;
+    RunExtension extensions<V>;
     PkParticipant participants<V>;
     PkRound rounds<V>;       /* last one is current */
 } PkRunState;
@@ -633,15 +646,19 @@ struct {
 
 The data field of the component's entry in the app_data_dictionary is
 a PkRunList. The participants vector is sorted by leaf_index, with no
-duplicates. The last entry in rounds is the current round. A round is
-closed when every slot has a non-empty body.
+duplicates. The last entry in rounds is the current round.
+
+A round is closed when at least quorum of its slots have a non-empty
+body. The profile sets quorum when the round is appended ({{quorum}}).
+A round's opened is the epoch of the Commit that appended it, before
+that Commit is applied; for the first round it equals the run's opened.
 
 ## Profiles
 
 A profile defines:
 
 * its profile number and the format of its parameters;
-* how many rounds it has, and the kind of each round;
+* how many rounds it has, and the kind and quorum of each round;
 * the format of the body in each round, and the check a member runs on
   each body;
 * the complaints it allows, and how a member checks one; and
@@ -659,8 +676,51 @@ Turn round:
 
 Sealed round:
 : Every participant first contributes a commitment to its body. Once
-  every participant has, each opens its commitment. A participant
-  therefore cannot choose its body after seeing another's.
+  the round's quorum of commitments is reached, each of those
+  participants opens its commitment. A participant therefore cannot
+  choose its body after seeing another's.
+
+### Quorum {#quorum}
+
+Each round has a quorum: the number of bodies that close it. The
+profile gives the quorum when the round is appended, from the number of
+participants and the run's parameters, and the component records it in
+the round. A profile whose round needs every participant sets the
+quorum to the number of participants, which is the only value the
+profiles in {{iana}} use.
+
+A smaller quorum lets a run finish without every participant. Threshold
+constructions need it: k of n members approving an action, recovering a
+shared secret from k shares, or decrypting under a threshold key when
+some participant has stopped. Without it, one participant that stops
+ends every such run, which defeats the point of a threshold.
+
+A quorum below the number of participants has a cost. The round closes
+on the first qualifying bodies to reach the group state, and the DS
+chooses which Commit carries them and in what order. So the DS, not the
+group, effectively chooses which participants' bodies count. A profile
+MUST NOT use a quorum below the number of participants unless every
+qualifying subset of bodies yields the same result. Threshold
+decryption and secret recovery have that property: any k shares
+reconstruct the same value. A tally does not, so a ballot sets its
+quorum to the number of participants.
+
+### Extensions {#extensions}
+
+The extensions field of a run carries values that a later document
+defines, so that such a document need not define a new component. The
+opener sets them, and they do not change for the life of the run.
+
+A member MUST reject an open update whose extensions hold a duplicate
+extension_type, or an extension_type the member does not support. So a
+run with an extension only opens in a group whose members all
+understand it; a member that would otherwise ignore the extension
+cannot apply a different rule from the rest. An opener that is wrong
+about what the group supports learns so when its Commit is rejected.
+How a group states which extension types its members support is an open
+issue.
+
+This document defines no extension types.
 
 ## Update Messages
 
@@ -684,6 +744,7 @@ struct {
     uint32 participants<V>;  /* leaf indices; empty means all */
     opaque parameters<V>;
     uint64 deadline;         /* seconds since 1970-01-01 UTC */
+    RunExtension extensions<V>;
 } PkOpen;
 
 struct {
@@ -745,7 +806,10 @@ Open:
 : As in {{commit-reveal}}, with these changes. A member rejects the
   update if it does not know the profile, or if the parameters do not
   decode as the profile requires. The new PkRunState has one round,
-  with an empty slot for each participant.
+  with an empty slot for each participant, with opened set to the
+  current epoch, and with the quorum the profile gives for it. A member
+  rejects the update if that quorum is zero or exceeds the number of
+  participants.
 
 Contribute:
 : For each PkSigned, a member rejects it if: the current round is
@@ -758,15 +822,18 @@ Contribute:
 Commit:
 : As for contribute, except that the round must be sealed, the slot
   must have no commitment, and the data must be KDF.Nh bytes. The
-  member stores the commitment.
+  member stores the commitment. A member rejects the update if the
+  round already holds the quorum of commitments, so that the
+  participants that open their commitments are fixed when the seal is
+  reached.
 
 Reveal:
 : A member rejects a PkReveal if the current round is not sealed, if
-  some slot in it had no commitment before this Commit, if the slot
-  already has a body, if the nonce is not KDF.Nh bytes, or if
-  Hash(PkSealInput) does not equal the stored commitment. It then runs
-  the profile's check, rejects the reveal if it fails, and stores the
-  body.
+  the round held fewer than the quorum of commitments before this
+  Commit, if the slot has no commitment, if the slot already has a
+  body, if the nonce is not KDF.Nh bytes, or if Hash(PkSealInput) does
+  not equal the stored commitment. It then runs the profile's check,
+  rejects the reveal if it fails, and stores the body.
 
 ~~~ tls-presentation
 struct {
@@ -788,14 +855,18 @@ Complain:
 
 Abort:
 : As in {{abort}}. The blamed participants are those whose slot in the
-  current round has no body. In a sealed round with missing
-  commitments, they are those with no commitment.
+  current round has no body. In a sealed round that has not reached its
+  quorum of commitments, they are those with no commitment. A run only
+  reaches its deadline with the quorum unmet, so every blamed
+  participant was needed.
 
 When a Commit closes the current round, the member runs the profile's
 round-close step, which may fail the run. If the round was the last,
 the member computes the result, passes it to the application with the
 run_id and the context, and removes the PkRunState. Otherwise it
-appends a new round with empty slots.
+appends a new round with empty slots, with opened set to the current
+epoch and the quorum the profile gives for it, rejecting the Commit if
+that quorum is zero or exceeds the number of participants.
 
 Updates in one Commit apply in order, each to the state the earlier
 ones left. A Commit that closes a round MUST NOT also carry a body,
@@ -955,6 +1026,33 @@ sealed-round commitments, with the same guarantees as the commit-reveal
 component. Everything else depends on the profile. Each profile's
 document gives its own security analysis.
 
+## Quorum and the Delivery Service
+
+A round whose quorum is the number of participants closes only when
+every participant has contributed, so which bodies count is not a
+choice anyone makes.
+
+A smaller quorum gives that choice to the DS. The round closes on the
+first qualifying bodies to reach the group state, and the DS decides
+which Commit it delivers and in what order. It can therefore exclude
+any minority of participants it likes, as long as the rest reach the
+quorum, and it can do so without dropping a message visibly: delaying
+is enough. The excluded participants are not blamed, because the round
+closed.
+
+This is why {{quorum}} requires that every qualifying subset of bodies
+yield the same result. Where that holds, the DS's choice does not
+change the outcome, only who did the work. Where it does not hold, the
+DS would be choosing the outcome, which is the trust this document
+exists to remove.
+
+A quorum below the number of participants also weakens
+confidentiality in a construction whose secrecy rests on one honest
+participant withholding a share. A threshold key is secret against
+fewer than k participants, not against any n-1 of them. A profile that
+lowers the quorum states the collusion bound its guarantees need, as
+{{model}} requires.
+
 ## Clocks
 
 Without a time proof, the deadline needs member clocks to agree within
@@ -1031,6 +1129,35 @@ Why every run has a nonce:
   for low-entropy values. One nonce does both, so one service covers
   both uses.
 
+Why a round carries a quorum:
+: Whether a round is closed is the component's rule, not the profile's,
+  because the component decides when to run the profile's round-close
+  step and what an abort blames. A profile therefore cannot relax it.
+  Every threshold construction needs it relaxed: k of n approving an
+  action, recovering a secret from k shares, or decrypting under a
+  threshold key when a participant has stopped. With unanimity fixed in
+  the component, one participant that stops ends every such run, so the
+  threshold buys nothing. Recording the quorum the profile chose, in the
+  round, keeps the rule in one place and lets every member and every
+  abort agree on it.
+
+Why a round records the epoch it opened in:
+: A run has one deadline, however many rounds it has, so a participant
+  that stalls in an early round cannot be aborted until the whole run's
+  deadline passes. The longer the run, the worse that gets. A deadline
+  per round needs a point to measure from, and the epoch the round was
+  appended in is the only one every member agrees on. This version does
+  not define per-round deadlines; recording the epoch now means a later
+  version can, without a new component.
+
+Why runs carry extensions:
+: Two changes this document anticipates -- recording participants'
+  credentials so blame survives their departure, and keeping only a hash
+  of a large run's state in the GroupContext -- both change what a run
+  holds. Without an extension point, each needs a new component ID, and
+  every implementation has to add one. A member rejects a run carrying
+  an extension it does not know, so the group never splits over one.
+
 Why no one-round mode:
 : A one-round beacon is possible if each participant publishes a key
   for a verifiable random function {{RFC9381}} before the input is
@@ -1047,20 +1174,36 @@ Why no one-round mode:
 2. Should the run_id be derived from the epoch, so the opener cannot
    choose it?
 3. Should the run state record credentials too, so the application can
-   show who was blamed after the member leaves?
+   show who was blamed after the member leaves? This is a candidate for
+   a run extension ({{extensions}}).
 4. Group size: the state grows by about 100 bytes per participant plus
    the values. Should large groups keep only a hash in the
    GroupContext?
 5. Should the public key run component reuse the commit-reveal
    component's state for its sealed rounds, or keep its own copy of the
    same rules?
-6. Should profiles get an IANA registry?
-7. Anonymous messages: keep DC-nets inside the component model, or
-   define an anonymous-sender wire format in the MLS private-use range.
-   This is the only construction that might need an MLS change.
-8. The time proof format for drand and Roughtime.
-9. The timelock mode needs pairing-based cryptography outside MLS
-   cipher suites.
+6. Should profiles get an IANA registry? Run extension types
+   ({{extensions}}) need one as soon as this document or another defines
+   a type, and the two registries raise the same question.
+7. Per-round deadlines. A round records the epoch it opened in, so a
+   deadline could be stated as an offset from it, or as a drand round
+   number per round. The open question is what a member measures
+   against, since members have no shared clock and the epoch gives an
+   order but not a time. One answer is to carry a time proof with the
+   Commit that appends a round.
+8. Should a profile be allowed to raise a round's quorum once the round
+   is open, so that a run can wait for every participant and fall back
+   to a threshold at a deadline? That needs the deadline question
+   above, and lets a run's rules change while it is open.
+9. How a group states which run extension types ({{extensions}}) its
+   members support. Candidates are the required_capabilities extension,
+   a capability of the component, or leaving it to the application.
+10. Anonymous messages: keep DC-nets inside the component model, or
+    define an anonymous-sender wire format in the MLS private-use range.
+    This is the only construction that might need an MLS change.
+11. The time proof format for drand and Roughtime.
+12. The timelock mode needs pairing-based cryptography outside MLS
+    cipher suites.
 
 # Acknowledgments
 {:numbered="false"}

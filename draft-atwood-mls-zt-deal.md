@@ -131,6 +131,14 @@ random number generator.
 
 The profile number is 3.
 
+Every round of this profile has a quorum of the number of participants:
+every participant contributes to every round.
+
+Every deal needs a decryption share from every participant, so a
+participant that stops ends the run. A threshold variant would set a
+smaller quorum in its deal rounds; it is left to a later profile, and
+discussed in the open issues.
+
 ~~~ tls-presentation
 struct {
     uint16 cards;
@@ -433,7 +441,12 @@ profile.
 # Open Issues
 
 1. Should a threshold joint key be a parameter, so a game can go on
-   without a participant who stops?
+   without a participant who stops? The component now carries a quorum
+   per round, which is what such a variant needs from it: its deal
+   rounds would close on k shares. What is left is the distributed key
+   generation that makes k shares sufficient, and the collusion bound
+   it brings, since a threshold key is secret against fewer than k
+   participants rather than against all but one.
 2. Should members keep only the last shuffled deck in the group
    state, to save space?
 

@@ -131,6 +131,9 @@ random number generator.
 
 The profile number is 1.
 
+Every round of this profile has a quorum of the number of participants:
+every participant contributes to every round.
+
 ~~~ tls-presentation
 struct {
     uint16 length;
