@@ -652,11 +652,18 @@ Ns-byte encoding of an integer mod q; for the NIST groups an Element is
 the compressed form of {{SEC1}}. Decoding rejects any octet string that
 is not a valid encoding, and in the NIST groups it rejects the identity.
 
-HashToScalar and HashToElement are the suite's `hash_to_field` and
-`hash_to_curve` from {{RFC9380}}, with the suite ID that document gives
-for the curve. Each run uses its own domain separation tag, derived from
-group_id, the component ID and run_id, so a point or scalar derived for
-one run cannot be replayed in another.
+HashToElement is `hash_to_curve` of {{RFC9380}}, with the suite ID that
+document gives for the curve. HashToScalar is its `hash_to_field` with
+m = 1 and the target field taken as the integers modulo the group order
+q, not the curve's base field; a scalar reduced modulo the base field
+would be biased as a scalar and wrong for every proof here. Both use the
+`expand_message` variant of the suite ID, which is XMD with the cipher
+suite's hash for the Edwards and NIST curves except decaf448, where
+{{RFC9380}} specifies XOF with SHAKE256.
+
+Each run uses its own domain separation tag, derived from group_id, the
+component ID and run_id, so a point or scalar derived for one run cannot
+be replayed in another.
 
 A profile is specified once and holds in any of these groups. Nothing in
 a profile depends on the curve: the proofs are sigma protocols over a

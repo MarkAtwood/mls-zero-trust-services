@@ -27,11 +27,14 @@ transitions. Whatever adjudicates later, the useful property is that
 blame is already computed in a form an outsider could check.
 
 Attribution is deterministic. [The core
-draft](../draft-atwood-mls-zero-trust-services.md) makes the blamed set
-the participants with no commitment when the run was not sealed, and the
-participants that have not revealed when it was. Every member reaches
-the same set from the group state, by a rule written down rather than
-by judgement.
+draft](../draft-atwood-mls-zero-trust-services.md) fixes the blamed set
+by a written rule rather than by judgement, so every member reaches the
+same one from the group state. The rule differs by component, which an
+outside reader has to know: for a commit-reveal run it is the
+participants with no commitment if the run was not sealed and those
+that have not revealed if it was, and for a public key run it is those
+whose slot in the current round has no body, or those with no
+commitment in a sealed round that never reached its quorum.
 
 The deadline is externally signed. A time proof carries evidence from a
 source the group agreed on in advance, so "the deadline passed" is a
