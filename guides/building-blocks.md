@@ -6,9 +6,32 @@ Status: guide, not a specification. It runs on the components of the
 The specified profiles use some of these building blocks. Later profiles
 would use the rest.
 
-**Group:** ristretto255 [RFC9496], with hashing to the group as in
-[RFC9380]. Each run uses its own hash-to-group domain, derived from
+**Group:** a group of prime order, chosen by the group's MLS cipher
+suite as [the core
+draft](../draft-atwood-mls-zero-trust-services.md) specifies:
+ristretto255 or decaf448 [RFC9496] for the Edwards suites, the NIST
+curve itself for the others. Hashing to the group is [RFC9380] for that
+curve, and each run uses its own domain separation tag, derived from
 group_id, the component ID and run_id.
+
+The group follows the cipher suite rather than being fixed because
+everything else does. Hash, the KDF, ExpandWithLabel, the AEAD and the
+KEM all come from it, and a group that fixed the prime-order group
+independently would make a P-256 deployment carry a ristretto255
+implementation for these components and nothing else. Prime order is
+the one requirement the profiles actually have, since ElGamal and the
+sigma protocols are unsound without it, and every MLS cipher suite's
+curve has such a group already: ristretto255 and decaf448 are precisely
+the prime-order groups over the Edwards curves, whose cofactor is
+otherwise 8, and the NIST curves have prime order as they stand.
+
+Nothing in a profile depends on which it is. The Terelius-Wikstrom
+shuffle proof holds in any prime-order group, and every value derived
+from a card index, a candidate or a position is a hash to the group.
+What does depend on it is the wire format, where Element and Scalar are
+Ne and Ns bytes rather than a constant, and assurance: the decisional
+Diffie-Hellman assumption is argued in whichever group the suite chose,
+and the test vectors exist for ristretto255 alone.
 
 **Proofs:** Schnorr proofs of knowledge, Chaum-Pedersen proofs of equal
 discrete logarithms, and OR-compositions of them [CDS94], made

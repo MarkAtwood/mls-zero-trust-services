@@ -37,7 +37,7 @@ normative:
     - name: Mark Atwood
     date: 2026
     refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-deal-00
-  RFC9496:
+  RFC9380:
 
 informative:
   PEDERSEN:
@@ -137,15 +137,15 @@ A score that follows a hidden card:
 
 This document uses the terms of {{ZTCORE}}, {{RFC9420}} and
 {{I-D.ietf-mls-extensions}}. Data structures use the TLS presentation
-language as extended by {{RFC9420}}. The group is ristretto255
-{{RFC9496}}, written additively, with Element and Scalar as {{ZTDEAL}}
-defines them.
+language as extended by {{RFC9420}}. The group is that of
+{{ZTCORE}}, chosen by the group's MLS cipher suite, with Element and
+Scalar as {{ZTDEAL}} defines them.
 
-HashToScalar(label, data) is the Scalar obtained, as in Section 4.4 of
-{{RFC9496}}, from the SHA-512 hash of "MLS ZT standing ", the label and
-data, concatenated. HashToElement(label, data) is the Element obtained by
-the element derivation of Section 4.3.4 of {{RFC9496}} from the SHA-512
-hash of the same. uint32(i) and uint64(i) are i in network byte order.
+HashToScalar and HashToElement are those of {{ZTCORE}}, which takes them
+from {{RFC9380}} for the cipher suite's curve, with "MLS ZT standing "
+prefixed to the label so that a value derived for this component is
+derived for no other. uint32(i) and uint64(i) are i in network byte
+order.
 
 # The Standing Value Component {#component}
 

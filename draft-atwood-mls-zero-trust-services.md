@@ -26,6 +26,14 @@ author:
 normative:
   RFC9420:
   I-D.ietf-mls-extensions:
+  RFC9496:
+  RFC9380:
+  SEC1:
+    title: "SEC 1: Elliptic Curve Cryptography, Version 2.0"
+    author:
+    - org: Certicom Research
+    date: 2009
+    target: https://www.secg.org/sec1-v2.pdf
 
 informative:
   BLUM:
@@ -620,6 +628,48 @@ of component IDs at two, and the shared checks are written once.
 
 This section specifies the component. Each profile is specified in
 its own document. {{iana}} lists them.
+
+## The Group {#group}
+
+Every profile works in a group of prime order, because ElGamal and the
+sigma protocols the profiles use are unsound without one. The group is
+not a constant of this document. It follows the group's MLS cipher
+suite, as Hash, the KDF, ExpandWithLabel, the AEAD and the KEM already
+do, so that a group needs no curve its cipher suite has not already
+given it.
+
+| Cipher suite | Prime-order group | Ne | Ns |
+|---|---|---|---|
+| 0x0001, 0x0003 | ristretto255 {{RFC9496}} | 32 | 32 |
+| 0x0002 | NIST P-256 | 33 | 32 |
+| 0x0004, 0x0006 | decaf448 {{RFC9496}} | 56 | 56 |
+| 0x0005 | NIST P-521 | 67 | 66 |
+| 0x0007 | NIST P-384 | 49 | 48 |
+
+G is the group's generator, written additively, and the order is q. An
+Element is an Ne-byte encoding of a group element and a Scalar an
+Ns-byte encoding of an integer mod q; for the NIST groups an Element is
+the compressed form of {{SEC1}}. Decoding rejects any octet string that
+is not a valid encoding, and in the NIST groups it rejects the identity.
+
+HashToScalar and HashToElement are the suite's `hash_to_field` and
+`hash_to_curve` from {{RFC9380}}, with the suite ID that document gives
+for the curve. Each run uses its own domain separation tag, derived from
+group_id, the component ID and run_id, so a point or scalar derived for
+one run cannot be replayed in another.
+
+A profile is specified once and holds in any of these groups. Nothing in
+a profile depends on the curve: the proofs are sigma protocols over a
+prime-order group, and every value a profile derives from a card index,
+a candidate or a position is a hash to the group.
+
+Two consequences are worth stating. The security of every profile rests
+on the decisional Diffie-Hellman assumption in whichever of these groups
+the cipher suite selected, so a group that chooses a cipher suite
+chooses that assumption with it. And the test vectors accompanying these
+documents are generated for ristretto255, the group of cipher suites
+0x0001 and 0x0003; an implementation on another suite verifies against
+the same procedure with that suite's group and has no vectors yet.
 
 ## Component Data
 
@@ -1229,6 +1279,9 @@ Why no one-round mode:
 11. The time proof format for drand and Roughtime.
 12. The timelock mode needs pairing-based cryptography outside MLS
     cipher suites.
+13. Test vectors for the groups of the NIST-curve cipher suites
+    ({{group}}). The procedure is the same and only ristretto255 has
+    vectors.
 
 # Acknowledgments
 {:numbered="false"}

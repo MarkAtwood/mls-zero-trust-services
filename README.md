@@ -40,6 +40,7 @@ emls-zero-trust not having implemented them.
 
 `ref/` holds a Python check of the profile math (ballot, veto, deal,
 hidden audiences and standing values over libsodium's ristretto255,
+which is the group of cipher suites 0x0001 and 0x0003,
 secure sum arithmetic):
 
     python3 -I -m unittest discover -s ref

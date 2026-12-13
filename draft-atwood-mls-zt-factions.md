@@ -37,7 +37,6 @@ normative:
     - name: Mark Atwood
     date: 2026
     refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-deal-00
-  RFC9496:
 
 informative:
   TW10:
@@ -129,8 +128,9 @@ A committee that must not be published:
 
 This document uses the terms of {{ZTCORE}}, {{ZTDEAL}}, {{RFC9420}} and
 {{I-D.ietf-mls-extensions}}. Data structures use the TLS presentation
-language as extended by {{RFC9420}}. The group is ristretto255
-{{RFC9496}}, written additively. Element, Scalar, Hash, HashToScalar,
+language as extended by {{RFC9420}}. The group is that of
+{{ZTCORE}}, chosen by the group's MLS cipher suite. Element, Scalar,
+Hash, HashToScalar,
 HashToElement, RunCtx, the proof context ctx, Ciphertext, re-encryption
 and the card encoding M_k are those of {{ZTDEAL}}.
 

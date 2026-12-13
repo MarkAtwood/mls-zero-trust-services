@@ -31,7 +31,7 @@ normative:
     - name: Mark Atwood
     date: 2026
     refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zero-trust-services-00
-  RFC9496:
+  RFC9380:
 
 informative:
   I-D.ietf-mimi-room-policy:
@@ -159,15 +159,15 @@ Let m' be the number of slots per voter: 1 if options is 1, else m.
 
 ## Notation
 
-The group is ristretto255 {{RFC9496}}, written additively. G is its
-generator. An Element is a 32-byte encoding from the Encode function
-of {{RFC9496}}. A Scalar is a 32-byte little-endian integer less than
-the group order. A member rejects a body in which an Element does not
-decode, or a Scalar is not less than the group order.
+The group, G, Ne, Ns, Element and Scalar are those of {{ZTCORE}}: a
+group of prime order chosen by the group's MLS cipher suite, so that
+this profile needs no curve the cipher suite has not already given it.
+A member rejects a body in which an Element does not decode, or a
+Scalar is not less than the group order.
 
 ~~~ tls-presentation
-opaque Element[32];
-opaque Scalar[32];
+opaque Element[Ne];
+opaque Scalar[Ns];
 
 struct {
     opaque group_id<V>;
@@ -177,11 +177,11 @@ struct {
 } ProofContext;
 ~~~
 
-HashToScalar(label, data) is the Scalar obtained, as in Section 4.4 of
-{{RFC9496}}, from the 64-byte SHA-512 hash of the ASCII string
-"MLS ZT ballot ", the label, and data, concatenated. Below, "||" is
-concatenation, and ctx is the serialized ProofContext of the prover
-for the slot in question.
+HashToScalar is that of {{ZTCORE}}, which takes it from {{RFC9380}} for
+the cipher suite's curve, with the ASCII string "MLS ZT ballot "
+prefixed to the label so that a value derived for this profile is
+derived for no other. Below, "||" is concatenation, and ctx is the
+serialized ProofContext of the prover for the slot in question.
 
 Voters are numbered 0 to n-1 by their position in the participants
 vector.
@@ -383,8 +383,9 @@ objection makes S the identity only with negligible probability.
 ## Boardroom Ballot
 
 The construction is that of {{OVNET}}. Its ballot secrecy rests on the
-decisional Diffie-Hellman assumption in ristretto255, and its proofs on
-the random oracle model.
+decisional Diffie-Hellman assumption in the group the cipher suite
+selected, as {{ZTCORE}} defines it, and its proofs on the random oracle
+model.
 
 A vote stays secret unless all other voters collude. The tally itself
 can reveal votes: with two voters, or a unanimous result, each voter

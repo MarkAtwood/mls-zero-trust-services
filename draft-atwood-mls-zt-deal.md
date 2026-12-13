@@ -31,7 +31,7 @@ normative:
     - name: Mark Atwood
     date: 2026
     refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zero-trust-services-00
-  RFC9496:
+  RFC9380:
 
 informative:
   BARNETTSMART:
@@ -180,15 +180,15 @@ already deals to.
 
 ## Notation
 
-The group is ristretto255 {{RFC9496}}, written additively. G is its
-generator. An Element is a 32-byte encoding from the Encode function
-of {{RFC9496}}. A Scalar is a 32-byte little-endian integer less than
-the group order. A member rejects a body in which an Element does not
-decode, or a Scalar is not less than the group order.
+The group, G, Ne, Ns, Element and Scalar are those of {{ZTCORE}}: a
+group of prime order chosen by the group's MLS cipher suite, so that
+this profile needs no curve the cipher suite has not already given it.
+A member rejects a body in which an Element does not decode, or a
+Scalar is not less than the group order.
 
 ~~~ tls-presentation
-opaque Element[32];
-opaque Scalar[32];
+opaque Element[Ne];
+opaque Scalar[Ns];
 ~~~
 
 The run context is
@@ -197,13 +197,11 @@ The run context is
 RunCtx = group_id || run_id
 ~~~
 
-with each field encoded as `opaque<V>`. HashToScalar(label, data) is
-the Scalar obtained, as in Section 4.4 of {{RFC9496}}, from the SHA-512
-hash of "MLS ZT deal ", the label and data, concatenated.
-HashToElement(label, data) is the Element obtained by the element
-derivation of Section 4.3.4 of {{RFC9496}} from the SHA-512 hash of
-"MLS ZT deal ", the label and data, concatenated. uint32(i) is i as 4
-bytes in network byte order.
+with each field encoded as `opaque<V>`. HashToScalar and
+HashToElement are those of {{ZTCORE}}, which takes them from
+{{RFC9380}} for the cipher suite's curve, with "MLS ZT deal " prefixed
+to the label so that a value derived for this profile is derived for no
+other. uint32(i) is i as 4 bytes in network byte order.
 
 A proof context for the participant at leaf index l, in round t, about
 item index x, is:
