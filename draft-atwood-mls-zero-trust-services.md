@@ -97,6 +97,12 @@ informative:
     - name: Mark Atwood
     date: 2026
     refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-deal-00
+  ZT-STANDING:
+    title: Standing Committed Values for MLS Groups
+    author:
+    - name: Mark Atwood
+    date: 2026
+    refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-standing-00
   ZT-FACTIONS:
     title: Hidden Audiences for MLS Groups
     author:
@@ -131,7 +137,8 @@ commit-reveal component fixes every participant's input before any is
 seen, and yields random output that no participant controls. The public
 key run component carries rounds of signed contributions that every
 member checks, for services built on public key cryptography. Companion
-documents specify services on these components. Neither component
+documents specify services on these components, and {{ZT-STANDING}}
+specifies a third component for state that is not a run at all. Neither component
 needs a change to MLS.
 
 --- middle
@@ -1078,10 +1085,12 @@ Types" registry defined in {{Section 7.5 of I-D.ietf-mls-extensions}}:
 | TBD2 | zero_trust_public_key_run | GC,SK,HP | N | RFC XXXX |
 {: title="New MLS component types"}
 
+{{ZT-STANDING}} asks for a third, zero_trust_standing_value.
+
 Until IANA assigns values, implementations use 0xF0B1 for
-zero_trust_commit_reveal and 0xF0B2 for zero_trust_public_key_run, in
-the private-use range (0x8000 to 0xFFFF) of the MLS Component Types
-registry.
+zero_trust_commit_reveal, 0xF0B2 for zero_trust_public_key_run and
+0xF0B3 for zero_trust_standing_value, in the private-use range (0x8000
+to 0xFFFF) of the MLS Component Types registry.
 
 Profiles of the public key run component are numbered by this
 document:
@@ -1130,6 +1139,15 @@ Why two components:
   encrypted shares. One component with profiles writes those checks
   once. One component per service would repeat them, and would need a
   code point for each.
+
+Why a third component is not a profile:
+: Everything these two components hold is a run: it opens, its rounds
+  close in order, it produces a result, and it is finished. A value a
+  member keeps across many epochs is none of those things, so
+  {{ZT-STANDING}} is a component rather than a profile. A profile that
+  tried to hold standing state would have to keep a run open for as long
+  as the state lasts, and a run that never closes has no result and
+  nothing to blame a participant for.
 
 Why every run has a nonce:
 : A beacon needs random input, and a simultaneous reveal needs hiding
