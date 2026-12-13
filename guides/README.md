@@ -31,5 +31,8 @@ are guides here, to be promoted to drafts when someone needs them.
 | [sealed-secrets](sealed-secrets.md) | public key run; commit-reveal | social key recovery, dead man's switch, disclosure embargo, credential escrow | Shamir; Feldman; Rivest-Shamir-Wagner; tlock | wallets, drand timelock |
 | [group-approval](group-approval.md) | public key run | two-person rule, group statements, quorum proof | FROST, RFC 9591 | some wallets |
 | [sealed-boards](sealed-boards.md) | public key run | hidden-state games | Blum | no |
+| [settlement](settlement.md) | none | what an outside adjudicator would need; nothing specified | state channels; force-move | no |
 
-Shared notes for later profiles: [building-blocks](building-blocks.md).
+Shared notes for later profiles: [building-blocks](building-blocks.md),
+which also records why the prime-order group follows the MLS cipher
+suite rather than being fixed.
