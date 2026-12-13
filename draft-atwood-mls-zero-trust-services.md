@@ -97,6 +97,12 @@ informative:
     - name: Mark Atwood
     date: 2026
     refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-deal-00
+  ZT-FACTIONS:
+    title: Hidden Audiences for MLS Groups
+    author:
+    - name: Mark Atwood
+    date: 2026
+    refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-factions-00
   ZT-RANDOM:
     title: Shared Randomness for MLS Groups
     author:
@@ -1087,6 +1093,7 @@ document:
 | 2 | boardroom_ballot | {{ZT-BALLOT}} |
 | 3 | shuffle_and_deal | {{ZT-DEAL}} |
 | 4 | anonymous_veto | {{ZT-BALLOT}} |
+| 5 | hidden_audience | {{ZT-FACTIONS}} |
 {: title="Public key run profiles"}
 
 A later version will decide whether profiles need an IANA registry.

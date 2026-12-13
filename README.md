@@ -18,20 +18,24 @@ with no server and no trusted party.
   Terelius-Wikstrom shuffle proofs; a card dealt to one participant,
   to all of them, or to every one but its holder; and a card passed
   from the hand that holds it to another.
+- `draft-atwood-mls-zt-factions.md`: profile 5, secret roles and the
+  audience that is itself a secret, built from profile 3 with a deck of
+  tuples and values no participant knows.
 - `guides/`: guides for constructions not yet specified, with a
   catalogue in `guides/README.md`.
 
 Background survey: `research/2026-12-11-mls-fair-games-primitives.md`
 (its `specs/` paths name local copies of the cited drafts and RFCs).
 
-Test vectors from emls-zero-trust are in `vectors/`. The except deal
-and the pass of the deal profile have reference checks in `ref/` and no
-vectors yet, emls-zero-trust not having implemented them.
+Test vectors from emls-zero-trust are in `vectors/`. The except deal and
+the pass of the deal profile, and all of profile 5, have reference checks
+in `ref/` and no vectors yet, emls-zero-trust not having implemented
+them.
 
 ## Reference checks
 
-`ref/` holds a Python check of the profile math (ballot, veto and deal over
-libsodium's ristretto255, secure sum arithmetic):
+`ref/` holds a Python check of the profile math (ballot, veto, deal and
+hidden audiences over libsodium's ristretto255, secure sum arithmetic):
 
     python3 -I -m unittest discover -s ref
 
