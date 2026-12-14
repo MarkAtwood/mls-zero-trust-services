@@ -12,7 +12,7 @@ without revealing the rest of their sets.
 participant has free, or how many are free in each slot.
 
 **Construction:** For counts, run the secure sum profile ([the secure
-sum spec](../draft-atwood-mls-zt-secure-sum.md)) with one vector entry
+sum spec](../draft-atwood-mls-zero-trust-services.md)) with one vector entry
 per slot. For the exact intersection, use Diffie-Hellman set
 intersection [MEADOWS] [KS05]. Each participant hashes its free slots to
 the group. The lists pass around the participants in turn, and each

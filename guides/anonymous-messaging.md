@@ -46,7 +46,7 @@ enforce one answer each instead. Both need an anonymous channel to post
 on, which here is the anonymous broadcast.
 
 For yes/no or multiple choice, the boardroom ballot ([the boardroom
-ballot spec](../draft-atwood-mls-zt-ballot.md)) is cheaper.
+ballot spec](../draft-atwood-mls-zero-trust-services.md)) is cheaper.
 
 ## Uses
 

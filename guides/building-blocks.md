@@ -55,7 +55,7 @@ of the profile.
 **Private delivery:** A value meant for one participant is encrypted
 with SafeEncryptWithLabel ([I-D.ietf-mls-extensions]) to that
 participant's run key, as in [the secure sum
-spec](../draft-atwood-mls-zt-secure-sum.md). The ciphertext goes in a
+spec](../draft-atwood-mls-zero-trust-services.md). The ciphertext goes in a
 contribution, so every member sees that it was sent and can blame a
 sender who sent none. Only the recipient can read it. A recipient who
 receives a bad value can reveal its run key seed to prove so.

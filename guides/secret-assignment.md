@@ -42,7 +42,7 @@ cycles. It is not uniform among all assignments without fixed points.
 
 Papers, code reviews or grant proposals are dealt to reviewers as cards,
 as the applications section of the [shuffle and deal
-draft](../draft-atwood-mls-zt-deal.md) describes. Each reviewer learns
+draft](../draft-atwood-mls-zero-trust-services.md) describes. Each reviewer learns
 only its own items. A reviewer with a conflict declines a card in
 public, and another is dealt.
 

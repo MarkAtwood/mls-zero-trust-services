@@ -24,10 +24,11 @@ author:
   email: mark@reviewcommit.com
 
 normative:
-  RFC9420:
   I-D.ietf-mls-extensions:
-  RFC9496:
+  RFC9180:
   RFC9380:
+  RFC9420:
+  RFC9496:
   SEC1:
     title: "SEC 1: Elliptic Curve Cryptography, Version 2.0"
     author:
@@ -36,12 +37,70 @@ normative:
     target: https://www.secg.org/sec1-v2.pdf
 
 informative:
+  AVNET:
+    title: A 2-Round Anonymous Veto Protocol
+    author:
+    - name: Feng Hao
+    - name: Piotr Zielinski
+    date: 2006
+    refcontent: Security Protocols Workshop 2006, LNCS 5087
+  BARNETTSMART:
+    title: Mental Poker Revisited
+    author:
+    - name: Adam Barnett
+    - name: Nigel P. Smart
+    date: 2003
+    refcontent: Cryptography and Coding 2003, LNCS 2898
   BLUM:
     title: 'Coin Flipping by Telephone: A Protocol for Solving Impossible Problems'
     author:
     - name: Manuel Blum
     date: 1983
     refcontent: ACM SIGACT News 15(1), pp. 23-27
+  BONAWITZ:
+    title: Practical Secure Aggregation for Privacy-Preserving Machine Learning
+    author:
+    - name: Keith Bonawitz
+    - name: Vladimir Ivanov
+    - name: Ben Kreuter
+    - name: Antonio Marcedone
+    - name: H. Brendan McMahan
+    - name: Sarvar Patel
+    - name: Daniel Ramage
+    - name: Aaron Segal
+    - name: Karn Seth
+    date: 2017
+    refcontent: ACM CCS 2017
+  BWWC:
+    title: Accessible Privacy-Preserving Web-Based Data Analysis for Assessing and Addressing Economic Inequalities
+    author:
+    - name: Andrei Lapets
+    - name: Frederick Jansen
+    - name: Kinan Dak Albab
+    - name: Rawane Issa
+    - name: Lucy Qin
+    - name: Mayank Varia
+    - name: Azer Bestavros
+    date: 2018
+    refcontent: ACM COMPASS 2018
+  CDS94:
+    title: "Proofs of Partial Knowledge and Simplified Design of Witness Hiding Protocols"
+    author:
+    - name: Ronald Cramer
+    - name: Ivan Damgaard
+    - name: Berry Schoenmakers
+    date: 1994
+    refcontent: CRYPTO 1994, LNCS 839
+  CHVOTE:
+    title: CHVote Protocol Specification
+    author:
+    - name: Rolf Haenni
+    - name: Reto E. Koenig
+    - name: Philipp Locher
+    - name: Eric Dubuis
+    date: 2017
+    refcontent: Cryptology ePrint Archive, Paper 2017/325
+    target: https://eprint.iacr.org/2017/325
   CLEVE:
     title: Limits on the Security of Coin Flips when Half the Processors Are Faulty
     author:
@@ -54,7 +113,32 @@ informative:
       org: League of Entropy
     date: 2026
     target: https://docs.drand.love/
+  HANDSHAKE:
+    title: Secret Handshakes from Pairing-Based Key Agreements
+    author:
+    - name: Dirk Balfanz
+    - name: Glenn Durfee
+    - name: Narendar Shankar
+    - name: Diana Smetters
+    - name: Jessica Staddon
+    - name: Hao-Chi Wong
+    date: 2003
+    refcontent: IEEE Symposium on Security and Privacy 2003
+  HELIOS:
+    title: 'Helios: Web-based Open-Audit Voting'
+    author:
+    - name: Ben Adida
+    date: 2008
+    refcontent: 17th USENIX Security Symposium
+  I-D.ietf-mimi-room-policy:
   I-D.irtf-cfrg-bls-signature:
+  KY02:
+    title: Self-tallying Elections and Perfect Ballot Secrecy
+    author:
+    - name: Aggelos Kiayias
+    - name: Moti Yung
+    date: 2002
+    refcontent: PKC 2002, LNCS 2274
   NISTBEACON:
     title: 'A Reference for Randomness Beacons: Format and Protocol Version 2'
     author:
@@ -64,7 +148,22 @@ informative:
     - name: Harold Booth
     date: 2019
     refcontent: NISTIR 8213 (Draft)
+  OVNET:
+    title: Anonymous voting by two-round public discussion
+    author:
+    - name: Feng Hao
+    - name: Peter Y. A. Ryan
+    - name: Piotr Zielinski
+    date: 2010
+    refcontent: IET Information Security 4(2), pp. 62-67
+  PEDERSEN:
+    title: Non-Interactive and Information-Theoretic Secure Verifiable Secret Sharing
+    author:
+    - name: Torben Pryds Pedersen
+    date: 1991
+    refcontent: CRYPTO 1991, LNCS 576
   RFC10049:
+  RFC3797:
   RFC9381:
   RFC9591:
   RFC9750:
@@ -84,6 +183,13 @@ informative:
     date: 2023
     refcontent: Cryptology ePrint Archive, Paper 2023/189
     target: https://eprint.iacr.org/2023/189
+  TW10:
+    title: Proofs of Restricted Shuffles
+    author:
+    - name: Bjoern Terelius
+    - name: Douglas Wikstroem
+    date: 2010
+    refcontent: AFRICACRYPT 2010, LNCS 6055
   VDF:
     title: Verifiable Delay Functions
     author:
@@ -93,65 +199,32 @@ informative:
     - name: Ben Fisch
     date: 2018
     refcontent: CRYPTO 2018, LNCS 10991
-  ZT-BALLOT:
-    title: Secret Ballots and Anonymous Veto for MLS Groups
-    author:
-    - name: Mark Atwood
-    date: 2026
-    refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-ballot-00
-  ZT-DEAL:
-    title: Shuffle and Deal for MLS Groups
-    author:
-    - name: Mark Atwood
-    date: 2026
-    refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-deal-00
-  ZT-STANDING:
-    title: Standing Committed Values for MLS Groups
-    author:
-    - name: Mark Atwood
-    date: 2026
-    refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-standing-00
-  ZT-FACTIONS:
-    title: Hidden Audiences for MLS Groups
-    author:
-    - name: Mark Atwood
-    date: 2026
-    refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-factions-00
-  ZT-RANDOM:
-    title: Shared Randomness for MLS Groups
-    author:
-    - name: Mark Atwood
-    date: 2026
-    refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-randomness-00
-  ZT-SUM:
-    title: Secure Sum for MLS Groups
-    author:
-    - name: Mark Atwood
-    date: 2026
-    refcontent: Work in Progress, Internet-Draft, draft-atwood-mls-zt-secure-sum-00
 
 --- abstract
 
 Many group services are run by a trusted server: picking a committee,
 choosing what to audit, counting a secret vote, computing an average
-salary, holding a secret until enough members agree to open it. A
-group that uses Messaging Layer Security (MLS) has no party that all
+salary, shuffling and dealing cards, holding a secret until enough
+members agree to open it, keeping a score that only its owner can read.
+A group that uses Messaging Layer Security (MLS) has no party that all
 members trust for this. The Delivery Service is untrusted, and any
 member may cheat.
 
-This document adds two application components to MLS, so that group
+This document adds three application components to MLS, so that group
 members can run such services themselves with no server. The
 commit-reveal component fixes every participant's input before any is
 seen, and yields random output that no participant controls. The public
 key run component carries rounds of signed contributions that every
-member checks, for services built on public key cryptography. Companion
-documents specify services on these components, and one specifies a
-third component for state that is not a run at all. Neither component
-needs a change to MLS.
+member checks, and this document defines five profiles of it: a secure
+sum, a self-tallying secret ballot, an anonymous veto, a shuffle and
+deal, and a hidden audience. The standing value component holds a value
+belonging to one member that no other member can read, and is not a run
+at all. None of the three needs a change to MLS.
 
 --- middle
 
 # Introduction
+
 
 An MLS group {{RFC9420}} gives its members confidential, authenticated
 messages and agreement on group state. It does not give them a party
@@ -185,9 +258,9 @@ no participant controls. The public key run component
 member checks, for services that need public key cryptography.
 
 Companion documents specify services on these components: shared
-randomness {{ZT-RANDOM}}, a secure sum {{ZT-SUM}}, a boardroom secret
-ballot and an anonymous veto {{ZT-BALLOT}}, and shuffle and deal
-{{ZT-DEAL}}. Guides outside the IETF process describe further
+randomness {{randomness}}, a secure sum {{sum}}, a boardroom secret
+ballot and an anonymous veto {{ballot}}, and shuffle and deal
+{{deal}}. Guides outside the IETF process describe further
 constructions.
 
 ## Why the MLS Exporter Is Not Enough
@@ -204,6 +277,7 @@ property. A shared random value that a member must not control needs
 input from every member that cares about the result.
 
 # Conventions and Definitions
+
 
 {::boilerplate bcp14-tagged}
 
@@ -228,6 +302,7 @@ Honest participant:
   secret.
 
 # Serverless Zero-Trust Services {#model}
+
 
 ## Trust Model
 
@@ -284,6 +359,7 @@ app_components component of the GroupContext
 the service lists the component ID in its LeafNode.
 
 # The Commit-Reveal Service {#commit-reveal}
+
 
 ## Overview
 
@@ -612,7 +688,98 @@ before any was revealed. The output is therefore unpredictable and
 unbiased if at least one participant is honest, except for the abort
 bias of {{abort-bias}}.
 
+# Randomness Services {#randomness}
+
+
+The commit-reveal component ({{commit-reveal}}) gives MLS group members a
+random output that no participant controls, if at least one
+participant is honest. This document specifies how to turn that output
+into the values applications use: integers in a range, shuffled lists
+and public sortitions.
+
+## Shared Randomness Beacon {#beacon}
+
+
+A commit-reveal run ({{commit-reveal}}) with max_value_length 0 is a
+randomness beacon. Its output is RunOutput, as {{output}} defines it,
+with an application label. The rest of this document derives values
+from that output. Every member MUST derive values as this document
+specifies. Otherwise members disagree on the result.
+
+### Uniform Integers
+
+To draw an integer in the range 0 to n-1, for n from 1 to 2^32:
+
+1. For counter = 0, 1, 2, ...:
+   1. Let v be RunOutput("integer", L || uint32(counter), 8), read
+      as an unsigned 64-bit big-endian integer. L is the application's
+      label, encoded as `opaque<V>`.
+   2. If v < 2^64 - (2^64 mod n), return v mod n.
+
+The rejection in step 2 makes every result equally likely. Taking
+v mod n without it would favor small results.
+
+### Shuffles {#beacon-shuffles}
+
+To shuffle a list of n items, apply the Fisher-Yates shuffle. For i
+from n-1 down to 1, draw j as a uniform integer in 0 to i, with label
+L || uint32(i), and swap items i and j.
+
+## Public Sortition
+
+
+To choose k of n candidates in public, such as a moderator, a speaker
+order or a jury, the group shuffles the candidate list with a beacon.
+The first k entries are chosen. The candidates need not be the
+participants, but a candidate who wants a guarantee should be one.
+
+A draw whose result only the winner learns needs the shuffle and deal
+profile {{deal}}.
+
+## Applications
+
+
+### Committee and Jury Selection
+
+A group often picks a committee, a panel or a jury from a list of
+volunteers. {{RFC3797}} does this for the IETF Nominating Committee
+from public lottery results. Anyone can check that selection, but it
+depends on an outside draw. A public sortition run among the volunteers,
+or among observers named in advance, gives the same check with no
+outside source.
+
+The run's context MUST identify the candidate list, for example by its
+hash. Otherwise the list could be changed after the output is known.
+
+### Random Audits
+
+An auditor checks a random sample of items: expense reports, commits,
+log entries, paper ballots. The list of items MUST be fixed in the
+run's context before the run opens. The audited party can be a
+participant. It cannot bias the sample, and it cannot predict the
+sample before the run is sealed. The sample is the first k items of a
+shuffle of the list.
+
+### Fair Rotation
+
+A rotation for on-call duty, chores or reviews is a shuffle of the
+members. One run can order a whole schedule. An application derives
+the order for each period with a label that includes the period
+number. When the members change, the application starts a new run
+rather than editing the old order.
+
+### Duties in an MLS Group
+
+Some MLS tasks are best done by one member at a time: sending the next
+Commit, or publishing a fresh GroupInfo for external joiners. When
+several members commit at once, all but one Commit is lost and must be
+redone. A group can draw an order of members for such duties, so that
+only one member acts at a time. The draw itself needs Commits, so it
+pays off when one draw orders many later duties. The order only
+reduces collisions. Members MUST NOT rely on it for security.
+
 # The Public Key Run Component {#building-blocks}
+
 
 Many services need more than hashing and signing. Their
 participants publish keys, ciphertexts and proofs, and every member must
@@ -943,7 +1110,1817 @@ ones left. A Commit that closes a round MUST NOT also carry a body,
 commitment or reveal for the next round. This keeps every round's
 inputs fixed before any member sees the next round's.
 
+## Requirements on Every Profile {#profile-requirements}
+
+A member MUST reject a Commit carrying a body that fails the check for
+its round. A participant MUST generate every random value in any profile
+of this component with a cryptographically secure random number
+generator.
+
+# Secure Sum Profile {#sum}
+
+
+Groups often want a total or an average without anyone revealing their
+own number: salaries, ratings, availability. This document specifies a
+secure sum by additive secret sharing, as deployed for pay-gap studies
+{{BWWC}} and at scale for federated learning {{BONAWITZ}}. It runs as
+profile 1 of the public key run component ({{building-blocks}}).
+
+
+
+## Function
+
+Participants learn the sum of private vectors of numbers, such as
+salaries, ratings or free time slots. No participant learns another's
+vector, unless all other participants collude.
+
+## Parameters
+
+The profile number is 1.
+
+Every round of this profile has a quorum of the number of participants:
+every participant contributes to every round.
+
+~~~ tls-presentation
+struct {
+    uint16 length;
+} SumParameters;
+~~~
+
+length is the number of entries in each vector, from 1 to 1024. Each
+entry is an unsigned 64-bit integer, and all arithmetic is modulo
+2^64. The application chooses its inputs so that the sum does not
+wrap. For signed values it uses two's complement. For an average it
+divides the sum by the number of participants.
+
+## Rounds
+
+Round 0 is an open round, round 1 is an open round, and round 2 is a
+sealed round.
+
+### Round 0: Run Keys
+
+Each participant generates a random seed of KDF.Nh bytes, and derives
+an HPKE key pair from it with the DeriveKeyPair function
+({{RFC9180}}) of the KEM of the group's cipher suite. It keeps the
+seed until the run ends. Its body is the public key:
+
+~~~ tls-presentation
+struct {
+    HPKEPublicKey run_key;
+} SumKey;
+~~~
+
+Check: the key decodes as a public key of the KEM, and no other slot in
+the round holds the same key.
+
+A run key is used instead of the LeafNode encryption key because a
+member replaces its LeafNode key, and deletes the old private key,
+whenever it updates its leaf.
+
+### Round 1: Shares
+
+Let n be the number of participants, and v_i the vector of
+participant i. Participant i chooses a uniformly random vector s_ij for
+each other participant j, and computes its own share:
+
+~~~
+s_ii = v_i - (sum of s_ij over all j != i)    (modulo 2^64)
+~~~
+
+It encrypts each s_ij to j's run key:
+
+~~~ tls-presentation
+struct {
+    opaque group_id<V>;
+    opaque run_id<V>;
+    uint32 sender;           /* leaf index */
+    uint32 recipient;        /* leaf index */
+} SumShareContext;
+
+share_ij = SafeEncryptWithLabel(run_key_j, ComponentID, "sum share",
+                                SumShareContext, encoded s_ij)
+
+struct {
+    HPKECiphertext shares<V>;
+} SumShares;
+~~~
+
+The encoded s_ij is its entries, each as 8 bytes in network byte order.
+The shares vector holds one HPKECiphertext for each other participant,
+in the order of the participants vector.
+
+Check: the vector has n-1 entries.
+
+### Round 2: Totals
+
+Participant j decrypts each share sent to it. It computes its total:
+
+~~~
+t_j = s_jj + (sum of s_ij over all i != j)    (modulo 2^64)
+~~~
+
+Its body, in this sealed round, is:
+
+~~~ tls-presentation
+struct {
+    uint64 totals<V>;
+} SumTotal;
+~~~
+
+Check, at reveal: the vector has length entries.
+
+## Complaints {#sum-complaints}
+
+If a share to participant j fails to decrypt, or decrypts to the wrong
+number of bytes, j complains against its sender. It does so instead of
+committing in round 2. The evidence is its seed:
+
+~~~ tls-presentation
+struct {
+    opaque seed<V>;
+} SumComplaintEvidence;
+~~~
+
+Check: round 1 is closed. DeriveKeyPair(seed) gives the public key in
+j's round 0 slot. Decrypting the accused's share for j with that
+private key fails, or gives a plaintext that is not 8 * length bytes.
+If the share decrypts correctly, the complaint is invalid, and so is
+the Commit that carries it.
+
+## Result
+
+The result is the vector whose entry k is the sum, modulo 2^64, of
+entry k of every participant's total.
+
+## Applications of the Secure Sum
+
+
+Pay equity and benchmarking:
+: Each member contributes its salary, and a 1 in a count entry. The
+  result gives the total and the count, and so the average. For a gap
+  analysis, the vector has one salary entry and one count entry per
+  category, and each member fills only its own category. {{BWWC}}
+  reports a deployed study of this kind.
+
+Histograms and medians:
+: Each member contributes a vector with a 1 in the bucket of its value
+  and 0 elsewhere. The result is a histogram, from which the median
+  bucket follows. This profile does not check that a vector has a
+  single 1, so a member can add weight to a bucket. For a vote, use a
+  ballot instead.
+
+Availability:
+: One entry per time slot, 1 if the member is free. The result counts
+  the free members in each slot.
+
+Private surveys:
+: Ratings, such as a team health check, where only the totals matter.
+
+Counting pledges:
+: Each member contributes 1 if it pledges. A guide describes how to
+  reveal the pledgers' names only when the count reaches a threshold.
+
+# Boardroom Ballot Profile {#ballot}
+
+
+A small group often needs a secret vote with no one trusted to count
+it. The Open Vote Network {{OVNET}} is a two-round self-tallying
+protocol {{KY02}} that fits an MLS group: every message is public to
+the group, and no secret channels are needed. This document specifies
+it as profile 2 of the public key run component ({{building-blocks}}).
+
+Often a group needs less than a tally. "Does anyone object?" needs only
+a yes or no, and an objector may not want to be known. The anonymous
+veto network {{AVNET}} answers that with the same two rounds. This
+document specifies it as profile 4.
+
+
+
+## Function
+
+Participants vote on a question. Each vote stays secret. Every member
+can check the tally. There are no talliers. The construction is the
+Open Vote Network {{OVNET}}, a self-tallying protocol {{KY02}}. Helios
+{{HELIOS}} deploys a related homomorphic tally, but with trustees.
+
+## Parameters
+
+The profile number is 2.
+
+Every round of this profile has a quorum of the number of participants:
+every participant contributes to every round.
+
+A ballot MUST NOT use a smaller quorum. A tally over some of the
+ballots is not the tally, so the exception of the core draft does not
+apply, and a smaller quorum would let the DS choose whose vote counts.
+
+~~~ tls-presentation
+struct {
+    uint8 options;
+} BallotParameters;
+~~~
+
+options is from 1 to 32. With 1, the question is yes or no, and each
+voter casts one bit: 1 for yes. With m of 2 or more, each voter chooses
+exactly one of m options.
+
+Let m' be the number of slots per voter: 1 if options is 1, else m.
+
+## Notation
+
+The group, G, Ne, Ns, Element and Scalar are those of {{group}}: a
+group of prime order chosen by the group's MLS cipher suite, so that
+this profile needs no curve the cipher suite has not already given it.
+A member rejects a body in which an Element does not decode, or a
+Scalar is not less than the group order.
+
+~~~ tls-presentation
+opaque Element[Ne];
+opaque Scalar[Ns];
+
+struct {
+    opaque group_id<V>;
+    opaque run_id<V>;
+    uint32 leaf_index;
+    uint8 slot;              /* 255 for the sum proof */
+} ProofContext;
+~~~
+
+HashToScalar is that of {{group}}, which takes it from {{RFC9380}} for
+the cipher suite's curve, with the ASCII string "MLS ZT ballot "
+prefixed to the label so that a value derived for this profile is
+derived for no other. Below, "||" is concatenation, and ctx is the
+serialized ProofContext of the prover for the slot in question.
+
+Voters are numbered 0 to n-1 by their position in the participants
+vector.
+
+## Round 0: Keys
+
+This is an open round. For each slot k, voter i picks a random nonzero
+Scalar x_ik and computes X_ik = x_ik * G. It proves it knows x_ik:
+
+~~~
+r  = random Scalar
+R  = r * G
+c  = HashToScalar("key", ctx || X_ik || R)
+z  = r + c * x_ik
+~~~
+
+~~~ tls-presentation
+struct {
+    Element X;
+    Scalar c;
+    Scalar z;
+} BallotKey;
+
+struct {
+    BallotKey keys<V>;
+} BallotKeys;
+~~~
+
+Check: keys has m' entries. For each, X is not the identity, and
+c = HashToScalar("key", ctx || X || (z * G - c * X)).
+
+When round 0 closes, every member computes, for each voter i and slot
+k:
+
+~~~
+Y_ik = (sum of X_jk for j < i) - (sum of X_jk for j > i)
+~~~
+
+The x_ik * Y_ik then sum to zero over all voters i, for each k. If any
+Y_ik is the identity, the run fails with no participant blamed. With
+valid key proofs, this happens only with negligible probability.
+
+## Round 1: Ballots
+
+This is a sealed round. Let v_ik be voter i's vote in slot k: 0 or 1.
+With m of 2 or more, exactly one v_ik is 1. For each slot k, the voter
+computes
+
+~~~
+B_ik = x_ik * Y_ik + v_ik * G
+~~~
+
+and a proof that v_ik is 0 or 1. With X = X_ik, Y = Y_ik, B = B_ik,
+v = v_ik and u = 1 - v:
+
+~~~
+c_u, z_u  = random Scalars
+R1_u = z_u * G - c_u * X
+R2_u = z_u * Y - c_u * (B - u * G)
+r    = random Scalar
+R1_v = r * G
+R2_v = r * Y
+c    = HashToScalar("bit", ctx || X || Y || B ||
+                    R1_0 || R2_0 || R1_1 || R2_1)
+c_v  = c - c_u
+z_v  = r + c_v * x_ik
+~~~
+
+With m of 2 or more, the voter also proves that the votes sum to one.
+Let D = (sum over k of B_ik) - G. Then D = sum over k of x_ik * Y_ik:
+
+~~~
+r_k  = random Scalar, for each k
+R_k  = r_k * G
+R_D  = sum over k of r_k * Y_ik
+c    = HashToScalar("sum", ctx || X_i0 || ... || Y_i0 || ... ||
+                    D || R_0 || ... || R_D)
+z_k  = r_k + c * x_ik
+~~~
+
+In the sum proof, ctx has slot 255, and "X_i0 || ..." means all m
+keys in slot order, as do the Y and R lists.
+
+~~~ tls-presentation
+struct {
+    Element B;
+    Scalar c0;
+    Scalar c1;
+    Scalar z0;
+    Scalar z1;
+} BallotEntry;
+
+struct {
+    Scalar c;
+    Scalar z<V>;
+} BallotSumProof;
+
+struct {
+    BallotEntry entries<V>;
+    optional<BallotSumProof> sum_proof;
+} Ballot;
+~~~
+
+Check, at reveal: entries has m' entries. sum_proof is present if and
+only if m is 2 or more, and then z has m entries. For each slot, with
+j in {0, 1}:
+
+~~~
+R1_j = z_j * G - c_j * X
+R2_j = z_j * Y - c_j * (B - j * G)
+c_0 + c_1 = HashToScalar("bit", ctx || X || Y || B ||
+                         R1_0 || R2_0 || R1_1 || R2_1)
+~~~
+
+And for the sum proof:
+
+~~~
+R_k  = z_k * G - c * X_ik
+R_D  = (sum over k of z_k * Y_ik) - c * D
+c    = HashToScalar("sum", ctx || X_i0 || ... || Y_i0 || ... ||
+                    D || R_0 || ... || R_D)
+~~~
+
+## Result
+
+For each slot k, every member computes T_k, the sum over all voters of
+B_ik. T_k equals t_k * G, where t_k is the number of voters with a 1 in
+slot k. The member finds t_k by trying 0 to n. If none matches, the
+run fails. With valid proofs this cannot happen.
+
+With options 1, the result is t_0 yes votes and n - t_0 no votes.
+Otherwise it is the count for each option.
+
+## Applications of the Boardroom Ballot
+
+
+Membership decisions:
+: Admit a new member, or remove one, by a secret ballot of the current
+  members. An application can require such a vote before it commits an
+  Add or Remove proposal. The ballot result and its run_id can be
+  carried in the Commit as an AppEphemeral proposal, so every member can
+  see that the vote passed.
+
+Policy changes:
+: Change a room's rules, its moderators or its name by secret ballot.
+  This fits room policy work such as {{I-D.ietf-mimi-room-policy}}.
+
+Objections:
+: Before an action, ask "does anyone object?" with an anonymous veto.
+  One objection stops the action, and the objector stays anonymous.
+  Examples are adding a member to a sensitive group, publishing minutes,
+  or releasing a shared secret.
+
+Elections in small bodies:
+: Choose a chair, a delegate or a winning proposal among up to 32
+  options.
+
+# Anonymous Veto Profile {#veto}
+
+
+
+## Function
+
+Participants learn whether at least one of them objected. They do not
+learn who objected, or how many. The construction is the anonymous
+veto network {{AVNET}}.
+
+## Parameters
+
+The profile number is 4. The parameters field is empty. Every round
+has a quorum of the number of participants, and MUST NOT use a smaller
+one: a veto that counted only some participants' choices could miss the
+objection it exists to find.
+
+## Notation
+
+As in {{ballot}}, except that HashToScalar uses the prefix
+"MLS ZT veto ", and every proof context has slot 0.
+
+## Round 0: Keys
+
+This is an open round. Each voter i contributes one BallotKey, as in
+round 0 of {{ballot}} with one slot, holding X_i = x_i * G and its
+proof. When the round closes, members compute Y_i as in {{ballot}}. If
+any Y_i is the identity, the run fails with no participant blamed.
+
+## Round 1: Choices
+
+This is a sealed round. Voter i sets e = x_i if it does not object. If
+it objects, it sets e to a random nonzero Scalar. It computes
+V_i = e * Y_i and proves it knows e:
+
+~~~
+r = random Scalar
+c = HashToScalar("veto", ctx || Y_i || V_i || r * Y_i)
+z = r + c * e
+~~~
+
+~~~ tls-presentation
+struct {
+    Element V;
+    Scalar c;
+    Scalar z;
+} VetoChoice;
+~~~
+
+Check, at reveal: V is not the identity, and
+c = HashToScalar("veto", ctx || Y_i || V || (z * Y_i - c * V)).
+
+## Result
+
+Every member computes S, the sum of all V_i. If no voter objected, the
+x_i * Y_i sum to zero and S is the identity. The result is "no
+objection" if S is the identity, and "objection" otherwise. An
+objection makes S the identity only with negligible probability.
+
+# Shuffle and Deal Profile {#deal}
+
+
+Card games, secret sortition, Secret Santa and secret slot assignment
+all need a deck that no participant can see into, and cards that only
+their holders can read. This document specifies that as profile 3 of the public key run component ({{building-blocks}}).
+
+Two games want the opposite of a private card. Hanabi and Indian Poker
+seat a card so that its holder is the one participant who cannot read
+it. Others move a card between hands: Hearts passes three cards before
+play, and the player that passed them still knows what they were. Both
+are dealt by the same construction, and {{deals}} and {{pass}} specify
+them.
+
+
+
+## Function
+
+Participants shuffle a deck so that no participant knows the order.
+They then deal cards from it. A card dealt to one participant is seen
+by that participant only. A card dealt in public is seen by all. This
+is mental poker. Secret sortition, Secret Santa and secret slot
+assignment build on it.
+
+The construction is that of {{BARNETTSMART}}: a deck of ElGamal
+ciphertexts under a joint key, shuffled in turn by every participant
+with a proof of a correct shuffle. The shuffle proof is that of
+{{TW10}}, in the form given by {{CHVOTE}}, written here additively.
+
+## Parameters
+
+The profile number is 3.
+
+Every round of this profile has a quorum of the number of participants:
+every participant contributes to every round.
+
+Every deal needs a decryption share from every participant, so a
+participant that stops ends the run. A threshold variant would set a
+smaller quorum in its deal rounds; it is left to a later profile, and
+discussed in the open issues.
+
+~~~ tls-presentation
+struct {
+    uint16 cards;
+    uint8 except_deals;
+} DealParameters;
+~~~
+
+cards is the deck size m, from 2 to 1024. Cards are numbered 0 to m-1.
+The application gives each number its meaning, such as a suit and a
+rank.
+
+except_deals is 1 if the run deals any card to every participant but
+one, and 0 if it does not. Only such a deal needs the exclusion keys
+that round 0 then carries, so a run that deals only to one participant
+or in public sets it to 0 and sends none. A member rejects any other
+value, and rejects 1 when there are fewer than three participants:
+with two, every participant but one is the other one, which to_one
+already deals to.
+
+## Notation
+
+The group, G, Ne, Ns, Element and Scalar are those of {{group}}: a
+group of prime order chosen by the group's MLS cipher suite, so that
+this profile needs no curve the cipher suite has not already given it.
+A member rejects a body in which an Element does not decode, or a
+Scalar is not less than the group order.
+
+~~~ tls-presentation
+opaque Element[Ne];
+opaque Scalar[Ns];
+~~~
+
+The run context is
+
+~~~
+RunCtx = group_id || run_id
+~~~
+
+with each field encoded as `opaque<V>`. HashToScalar and HashToElement are those of {{group}}, which takes them from
+{{RFC9380}} for the cipher suite's curve, with "MLS ZT deal " prefixed
+to the label so that a value derived for this profile is derived for no
+other. uint32(i) is i as 4 bytes in network byte order.
+
+A proof context for the participant at leaf index l, in round t, about
+item index x, is:
+
+~~~
+ctx = RunCtx || uint32(l) || uint32(t) || uint32(x)
+~~~
+
+The encoding of card k, and the commitment generators, are:
+
+~~~
+M_k = HashToElement("card", RunCtx || uint32(k))
+H   = HashToElement("gen",  RunCtx || uint32(0))
+H_i = HashToElement("gen",  RunCtx || uint32(i)),  i = 1 .. m
+~~~
+
+A ciphertext is a pair (A, B) of Elements. It encrypts M under the
+joint key PK if A = s * G and B = M + s * PK for some Scalar s.
+Re-encrypting (A, B) with a Scalar s gives (A + s * G, B + s * PK).
+
+~~~ tls-presentation
+struct {
+    Element A;
+    Element B;
+} Ciphertext;
+~~~
+
+The exclusion key of the participant at leaf index e is a random
+32-byte secret K_e, held by every other participant and not by e. Its
+commitment, and the key and nonce that seal a share under it, are:
+
+~~~
+base  = RunCtx || uint32(e) || K
+
+KeyCommit(e, K) = Hash("exclusion", base)[0..31]
+key             = Hash("seal key", base)[0..Nk-1]
+nonce           = Hash("seal nonce", base || uint32(l) ||
+                       uint32(t) || uint32(x))[0..Nn-1]
+~~~
+
+Here Hash(label, data) is the SHA-512 hash of "MLS ZT deal ", the label
+and data, concatenated; Nk and Nn are the key and nonce sizes of the
+AEAD of the group's cipher suite; and l, t and x are the leaf index,
+round and item index of the share being sealed, as in its proof
+context, so that no nonce is used twice. Sealing a DealShare under K_e
+encrypts its serialization with that AEAD, that key and that nonce,
+with the share's proof context as additional authenticated data.
+
+## Round 0: Keys
+
+This is an open round. Each participant picks a random nonzero Scalar
+y, and publishes Y = y * G with a proof that it knows y:
+
+~~~
+r = random Scalar
+c = HashToScalar("key", ctx || Y || r * G)
+z = r + c * y
+~~~
+
+Here ctx has round 0 and index 0.
+
+~~~ tls-presentation
+struct {
+    uint32 recipient;
+    opaque encrypted_key<V>;
+} ExclusionShare;
+
+struct {
+    uint32 excluded;
+    opaque commitment[32];
+    ExclusionShare shares<V>;
+} ExclusionKey;
+
+struct {
+    Element Y;
+    Scalar c;
+    Scalar z;
+    ExclusionKey keys<V>;
+} DealKey;
+~~~
+
+keys is empty when except_deals is 0.
+
+When except_deals is 1, every participant needs an exclusion key, and
+each has exactly one generator: for the participant with the lowest
+leaf index the generator is the participant with the second lowest,
+and for every other participant it is the participant with the lowest.
+A generator picks a random K for each participant e it generates for,
+publishes KeyCommit(e, K), and sends K to each participant in the
+complement of e other than itself:
+
+~~~
+encrypted_key = SafeEncryptWithLabel(leaf_key, ComponentID,
+                                    "deal exclusion key",
+                                    RunCtx || uint32(e), K)
+~~~
+
+leaf_key is that participant's leaf HPKE public key in the epoch the
+proposal is sent in. The generator sends K to neither e nor itself; it
+holds its own copy.
+
+Check: Y is not the identity, and
+c = HashToScalar("key", ctx || Y || (z * G - c * Y)). Further, keys is
+empty unless except_deals is 1 and the contributor is a generator, in
+which case it holds one entry for each participant the contributor
+generates for, in leaf index order, and each entry's shares hold one
+entry for each participant other than its excluded participant and the
+contributor, sorted by recipient with no duplicates.
+
+A participant that unseals an exclusion key whose KeyCommit does not
+match the published commitment complains, as {{complaints}} says. It
+MUST do so before using the key.
+
+When round 0 closes, every member computes the joint key PK, the sum of
+all Y. The starting deck is (identity, M_k) for k = 0 to m-1. Members
+compute it; no participant sends it.
+
+## Round 1: Shuffles
+
+This is a turn round. Each participant in turn takes the deck left by
+the participant before it, or the starting deck, and publishes a
+shuffled deck with a proof. Input j is (A_j, B_j), for j = 1 to m.
+
+The participant picks a uniformly random permutation psi of 1 to m, and
+random Scalars s_1 to s_m. Output i is input psi(i), re-encrypted with
+s_i. It then proves the shuffle. In ctx, the round is 1 and the index
+is 0. Every sum below runs over 1 to m.
+
+1. Commit to the permutation. For each i, with j = psi(i), pick a
+   random Scalar r_j and set C_j = r_j * G + H_i.
+
+2. Compute the challenges, for each input j:
+
+   ~~~
+   U   = ctx || inputs || outputs || C_1 || ... || C_m
+   u_j = HashToScalar("shuffle u", U || uint32(j))
+   ~~~
+
+   where inputs and outputs are all ciphertexts, A then B, in order.
+   Let u'_i = u_psi(i).
+
+3. Build the commitment chain. Let Ch_0 = H. For each i, pick a random
+   Scalar rh_i and set `Ch_i = rh_i * G + u'_i * Ch_(i-1)`.
+
+4. Pick random Scalars w1, w2, w3, w4, and wh_i and wp_i for each i.
+   Compute, where (At_i, Bt_i) is output i:
+
+   ~~~
+   T1  = w1 * G
+   T2  = w2 * G
+   T3  = w3 * G + sum(wp_i * H_i)
+   T4A = sum(wp_i * At_i) - w4 * G
+   T4B = sum(wp_i * Bt_i) - w4 * PK
+   Th_i = wh_i * G + wp_i * Ch_(i-1)
+   c = HashToScalar("shuffle c", U || Ch_1 || ... || Ch_m ||
+         PK || T1 || T2 || T3 || T4A || T4B ||
+         Th_1 || ... || Th_m)
+   ~~~
+
+5. Compute the responses. Let `v_m = 1`, and `v_(i-1) = u'_i * v_i`
+   for i from m down to 1.
+
+   ~~~
+   s1  = w1 + c * sum(r_j)
+   s2  = w2 + c * sum(rh_i * v_i)
+   s3  = w3 + c * sum(r_j * u_j)
+   s4  = w4 + c * sum(s_i * u'_i)
+   sh_i = wh_i + c * rh_i
+   sp_i = wp_i + c * u'_i
+   ~~~
+
+~~~ tls-presentation
+struct {
+    Element C<V>;
+    Element Ch<V>;           /* Ch_1 .. Ch_m */
+    Scalar c;
+    Scalar s1;
+    Scalar s2;
+    Scalar s3;
+    Scalar s4;
+    Scalar sh<V>;
+    Scalar sp<V>;
+} ShuffleProof;
+
+struct {
+    Ciphertext deck<V>;
+    ShuffleProof proof;
+} DealShuffle;
+~~~
+
+Check: deck, C, Ch, sh and sp each have m entries. Then, with the input
+deck as above and u_j computed as in step 2:
+
+~~~
+Cbar = sum(C_j) - sum(H_i)
+Chat = Ch_m - (product of all u_j) * H
+Ctil = sum(u_j * C_j)
+Ap   = sum(u_j * A_j)
+Bp   = sum(u_j * B_j)
+T1   = s1 * G - c * Cbar
+T2   = s2 * G - c * Chat
+T3   = s3 * G + sum(sp_i * H_i) - c * Ctil
+T4A  = sum(sp_i * At_i) - s4 * G - c * Ap
+T4B  = sum(sp_i * Bt_i) - s4 * PK - c * Bp
+Th_i = sh_i * G + sp_i * Ch_(i-1) - c * Ch_i
+~~~
+
+The proof is valid if c equals the hash of step 4 computed with these
+values.
+
+When round 1 closes, the last participant's deck is the shuffled deck.
+Position p, from 0 to m-1, is its entry p.
+
+## Deal Rounds {#deals}
+
+Rounds 2 and later are open rounds. Each is a deal round or a pass
+round ({{pass}}), and the first body stored in it says which. In a
+deal round every participant contributes the same list of targets, and
+its decryption shares for them.
+
+~~~ tls-presentation
+enum {
+    reserved(0),
+    deal(1),
+    pass(2),
+    (255)
+} RoundKind;
+
+enum {
+    reserved(0),
+    to_public(1),
+    to_one(2),
+    to_all_but_one(3),
+    (255)
+} DealKind;
+
+struct {
+    uint32 position;
+    DealKind kind;
+    uint32 leaf;         /* the recipient, or the participant that
+                            cannot read; 0xFFFFFFFF for to_public */
+} DealTarget;
+
+struct {
+    Element D;
+    Scalar c;
+    Scalar z;
+} DealShare;
+
+struct {
+    DealTarget target;
+    optional<DealShare> share;   /* in the clear */
+    opaque sealed_share<V>;      /* sealed under an exclusion key */
+} DealItem;
+
+struct {
+    RoundKind kind;              /* deal */
+    DealItem items<V>;
+} DealRound;
+~~~
+
+A participant with key pair (y, Y) computes its share for position p,
+whose ciphertext is (A, B), and proves it correct:
+
+~~~
+D = y * A
+r = random Scalar
+c = HashToScalar("share", ctx || Y || A || D || r * G || r * A)
+z = r + c * y
+~~~
+
+Here ctx has the participant's leaf index, the deal round number and
+index p. Which field carries that share depends on the target's kind:
+
+to_public:
+: Every participant fills share. Every member reads the card.
+
+to_one:
+: Every participant except the recipient fills share. The recipient
+  fills neither field and computes its own share, which is the one
+  share nobody else has, and is why the card is its alone.
+
+to_all_but_one:
+: The participant named by leaf fills share, in the clear: its own
+  share tells it nothing it did not already hold. Every other
+  participant fills sealed_share with its share sealed under that
+  participant's exclusion key, and leaves share absent. Every
+  participant but the one named then reads the card.
+
+Check, for each body in a deal round:
+
+1. If another body in the round is already stored, the kind and the
+   list of targets are the same, in the same order.
+2. Each position is less than m and appears once.
+3. Each target's leaf is a participant's leaf index, except that it is
+   0xFFFFFFFF when the kind is to_public. A kind of to_all_but_one
+   appears only when except_deals is 1.
+4. A position that an earlier deal round dealt appears again only
+   with the kind to_public. Dealing it a second time to a reader would
+   leak it: the shares published by the two rounds would together be
+   every participant's share, and every member could then read the
+   card. Showing it is the one safe repeat, and {{pass}} is how a card
+   reaches a second reader.
+5. Each item fills exactly the one of share and sealed_share that its
+   target's kind requires, and leaves the other absent or empty.
+6. Each share in the clear verifies: with R1 = z * G - c * Y and
+   R2 = z * A - c * D, c = HashToScalar("share", ctx || Y || A || D ||
+   R1 || R2).
+
+A member outside the complement cannot check a sealed share, and does
+not try. A participant in the complement checks each share it unseals
+by the same check 6, and complains if one fails ({{complaints}}).
+
+When a deal round closes, each member decrypts, for each target it may
+read, M = B - (sum of all participants' D). That is every to_public
+target; every to_one target dealt to the member itself, using its own
+share; and every to_all_but_one target that does not name the member,
+using the shares it unseals with that participant's exclusion key
+together with that participant's share in the clear. The card is the k
+with M_k = M. The member passes the cards it learned, and the list of
+targets, to the application. With valid proofs, some k always matches.
+
+A deal round in which the targets list is empty ends the run.
+
+A card dealt to one participant, or to all but one, can later be shown,
+by a deal round that deals the same position to_public. Every
+participant then publishes its share in the clear, including any that
+held the card.
+
+## Pass Rounds {#pass}
+
+A pass round gives a card that one participant holds to another.
+Hearts needs it: each player chooses three cards from its hand and
+passes them before play begins.
+
+Check 4 of {{deals}} forbids dealing the position again, so a pass
+does not deal it. Every share but the holder's is already in the group
+state in the clear, from the round that dealt the card. The holder
+therefore sends the one share the new reader lacks, and sends it to
+that reader alone.
+
+~~~ tls-presentation
+struct {
+    uint32 position;
+    uint32 recipient;
+    opaque sealed_share<V>;
+} PassItem;
+
+struct {
+    RoundKind kind;          /* pass */
+    PassItem items<V>;
+} PassRound;
+~~~
+
+A participant passes position p with
+
+~~~
+sealed_share = SafeEncryptWithLabel(leaf_key, ComponentID,
+                                    "deal pass", ctx, share)
+~~~
+
+where share is its own DealShare for p, computed as in {{deals}}, ctx
+is its proof context with the pass round number and the item index, and
+leaf_key is the recipient's leaf HPKE public key in the epoch the
+proposal is sent in.
+
+Check, for each body in a pass round:
+
+1. If another body in the round is already stored, its kind is pass.
+   The lists of items are not compared: in a pass round each
+   participant chooses its own.
+2. Each position was dealt to the contributor by an earlier deal
+   round, or passed to the contributor by an earlier pass round, and
+   appears once in this body.
+3. Each recipient is a participant's leaf index, and is not the
+   contributor.
+4. sealed_share is not empty.
+
+A participant with nothing to pass contributes an empty list of items.
+The round still needs a body from every participant to close.
+
+When a pass round closes, each recipient unseals the shares addressed
+to it, checks each by check 6 of {{deals}}, reads those cards, and
+passes them and their positions to the application. A recipient that
+finds a share which does not verify complains ({{complaints}}).
+
+A pass adds a reader. It does not move the card: the participant that
+passed it computed a share and goes on being able to read it. That is
+what Hearts wants, where a player remembers what it passed. A game
+that needs the passer to forget cannot have it from this profile.
+
+This profile does not make the choice of what to pass simultaneous.
+Every body in a pass round is in the group state as it arrives, so a
+participant that contributes later can see which positions it is being
+passed, and can unseal them, before choosing its own. A game that
+needs the choices to be simultaneous, as Hearts does, commits to its positions with the commit-reveal component
+({{commit-reveal}}) before the pass round, and the pass round then carries only the delivery.
+
+## Complaints {#complaints}
+
+Every value a deal round publishes in the clear is checked by every
+member, so nothing in {{deals}} needs a complaint: a body that fails a
+check is rejected and never stored. A sealed value is different. Only
+its reader can check it, so a participant that seals a share which does
+not verify, or an exclusion key that does not match its commitment, is
+caught by nobody else.
+
+~~~ tls-presentation
+enum {
+    reserved(0),
+    bad_share(1),
+    bad_exclusion_key(2),
+    (255)
+} DealComplaintKind;
+
+struct {
+    DealComplaintKind kind;
+    uint32 round;
+    uint32 item;
+    select (DealComplaint.kind) {
+        case bad_share:         DealShare share;
+        case bad_exclusion_key: opaque key[32];
+    };
+} DealComplaint;
+~~~
+
+The evidence of a complaint is a DealComplaint. A member checks one by
+unsealing nothing: it takes the value the complainer published and
+checks it against what the accused's slot holds.
+
+bad_share:
+: The accused's slot in that round holds an item at that index whose
+  reader is the complainer, and check 6 of {{deals}} fails for the
+  share given.
+
+bad_exclusion_key:
+: The accused's slot in round 0 holds an exclusion key whose shares
+  name the complainer at that index, and KeyCommit of the key given
+  does not match the commitment published with it.
+
+If the check holds the run aborts and the accused is blamed. If it
+does not, the complaint is rejected, and the run goes on.
+
+A complaint publishes the value it complains about, which is the cost
+of making one. For a bad share the cost falls on a complainer that is
+wrong: a share that does verify is the share that completes the card,
+so every member can then read the card the complainer was passed. A
+complainer that is right has published a share that decrypts nothing,
+and the run ends anyway.
+
+## Applications of the Shuffle and Deal
+
+
+Secret assignment:
+: Assign m items, such as papers to reviewers or tasks to members, so
+  that each participant learns only its own items. The deck holds one
+  card per item, and each card is dealt privately. An application that
+  must avoid conflicts, such as a reviewer drawing its own paper, lets
+  the holder decline a card. The card is then shown in public, and a
+  new card is dealt.
+
+Secret sortition:
+: Choose k of n participants so that each learns whether it was chosen,
+  and nobody else knows until it claims. The deck holds k marked cards
+  and n - k blank ones, and card i is dealt to participant i. A winner
+  claims by showing its card.
+
+Secret slots:
+: Give each participant a secret slot number, as anonymous broadcast
+  needs. Card i dealt to participant i is its slot.
+
+Cards facing out:
+: Give each participant a card that every other participant reads and
+  it does not, as Hanabi and Indian Poker do. The card is dealt with
+  the to_all_but_one kind of {{deals}}, excluding its holder.
+
+Passing a held card:
+: Move a card from one hand to another, as Hearts does before play.
+  The holder passes it with {{pass}}. A pass adds a reader rather than
+  moving the card: the passer goes on knowing what it passed, which is
+  what Hearts wants.
+
+Card and board games:
+: Any game whose hidden state is a deck, a hand or a pool of tiles.
+
+# Hidden Audience Profile {#factions}
+
+
+A private deal sends a card to a participant the group can name. Some
+applications need the opposite: a message whose audience is a set the
+group must not be able to name, and whose members do not know each other
+until the protocol tells them.
+
+Hidden-role games are the clearest case. In The Resistance and in
+Werewolf a few of the players are given a secret side, and those players
+must learn who their fellows are while everyone else learns nothing.
+Avalon adds a player who reads that audience without belonging to it.
+Outside games, the same shape is a committee whose members must find one
+another without the membership being published, or a set of auditors who
+must coordinate without being identifiable.
+
+This is the problem that {{HANDSHAKE}} calls a secret handshake, and
+pairing-based constructions for it need a credential authority this
+framework does not have. This document takes a different route and needs
+no new assumption: it deals every participant a key along with its role,
+arranging the deck so that the participants who must find each other are
+dealt the same key, and then has everyone publish one indistinguishable
+ciphertext under the key they were dealt. Whose ciphertext a participant
+can open is its audience. This document specifies that as profile 5 of the public key run component ({{building-blocks}}).
+
+The whole construction is the shuffle and deal of {{deal}} with three
+additions: a deck whose cards are tuples rather than single ciphertexts,
+card values that no participant knows, and a round in which everybody
+posts. The shuffle proof, the deal and the key generation are those of
+{{deal}} unchanged.
+
+
+
+## Notation
+
+The group is that of {{group}}, chosen by the group's MLS cipher suite. Element, Scalar,
+Hash, HashToScalar,
+HashToElement, RunCtx, the proof context ctx, Ciphertext, re-encryption
+and the card encoding M_k are those of {{deal}}.
+
+Nk and Nn are the key and nonce sizes of the AEAD of the group's cipher
+suite.
+
+## Function
+
+Each participant is dealt one card. A card carries a role, which its
+holder reads and nobody else does, and two secret elements: the one its
+holder reads with, and the one its holder writes under. Participants
+that must find each other are dealt the same element; participants that
+must find nobody are each dealt an element of their own.
+
+A card value cannot be a public card encoding. Every member computes
+M_k, so a key derived from one is a key every member holds. The elements
+in this profile are therefore contributed jointly and known to no
+participant, while the shape of the deck -- how many cards carry which
+role, and which of them share an element -- stays public and checkable.
+
+## Parameters
+
+The profile number is 5.
+
+Every round of this profile has a quorum of the number of participants:
+every participant contributes to every round. A participant that stops
+ends the run, as in {{deal}}.
+
+~~~ tls-presentation
+struct {
+    opaque name<V>;
+} RoleName;
+
+struct {
+    uint8 role;              /* index into roles */
+    uint16 read;             /* element this card reads with */
+    uint16 write;            /* element this card writes under */
+} FactionCard;
+
+struct {
+    uint16 elements;         /* how many secret elements, q */
+    RoleName roles<V>;
+    FactionCard cards<V>;
+} FactionParameters;
+~~~
+
+roles names the roles the deck deals, and a card's role is an index into
+it. cards is the deck, one card per participant, and a member rejects
+parameters in which their counts differ. elements is q, from 1 to 1024,
+and a member rejects a card whose read or write is not less than q.
+
+The parameters are the public shape of the run. Anyone reading them
+knows that two cards carry the role "spy" and share one element, and
+that three carry "resistance" and share none. What the parameters do not
+say, and nothing says, is which participant is dealt which card.
+
+## Rounds
+
+| Round | Kind | Contents |
+|---|---|---|
+| 0 | open | Run keys, as {{deal}} |
+| 1 | open | Contributions to the q secret elements |
+| 2 | turn | Shuffles of the deck |
+| 3 | open | The deal, as {{deal}} |
+| 4 | open | One post per participant |
+{: title="Rounds of the hidden audience profile"}
+
+## Round 0: Keys
+
+Round 0 is the key round of {{deal}} unchanged: each participant
+publishes Y with a proof that it knows y, and when the round closes
+every member computes the joint key PK as the sum of all Y.
+
+## Round 1: Elements {#elements}
+
+This is an open round. Each participant contributes one encryption of a
+random element for each of the q elements, in order, with a proof that
+it knows both the plaintext's discrete logarithm and the encryption
+randomness.
+
+~~~ tls-presentation
+struct {
+    Ciphertext ct;
+    Scalar c;
+    Scalar za;
+    Scalar zb;
+} ElementContribution;
+
+struct {
+    ElementContribution contributions<V>;
+} ElementRound;
+~~~
+
+A participant computes its contribution to element a as:
+
+~~~
+x = random Scalar
+s = random Scalar
+A = s * G
+B = x * G + s * PK
+u = random Scalar
+w = random Scalar
+T1 = w * G
+T2 = u * G + w * PK
+c  = HashToScalar("element", ctx || PK || A || B || T1 || T2)
+za = u + c * x
+zb = w + c * s
+~~~
+
+Here ctx has the participant's leaf index, round 1 and index a.
+
+Check, for each body in round 1: it holds exactly q contributions, and
+for each, with T1 = zb * G - c * A and
+T2 = (za * G + zb * PK) - c * B,
+c = HashToScalar("element", ctx || PK || A || B || T1 || T2).
+
+When round 1 closes, every member computes the ciphertext of element a
+as the sum of the a-th contribution of every participant, componentwise.
+The plaintext of that ciphertext is the sum of the contributed
+plaintexts. Every member can compute the ciphertext; no participant can
+compute the plaintext, because it knows one term of the sum and the rest
+are encrypted.
+
+## Round 2: Shuffles {#shuffles}
+
+This is a turn round. The starting deck is computed by every member and
+sent by no participant. Card k, for k = 0 to n-1, is the tuple
+
+~~~
+( (identity, M_r), C_read, C_write )
+~~~
+
+where r is cards[k].role, M_r is the card encoding of {{deal}} for the
+role index r, and C_read and C_write are the ciphertexts of the elements
+cards[k].read and cards[k].write from {{elements}}. A deck of n cards of
+width w = 3 is therefore 3n ciphertexts, and two cards that share an
+element start as equal ciphertexts in that component.
+
+Each participant in turn shuffles the deck as in Section "Round 1:
+Shuffles" of {{deal}}, whose proof is that of {{TW10}}, with these
+differences and no others:
+
+* A card is a tuple of w ciphertexts, and the permutation psi moves
+  whole cards. Output card i is card psi(i), each of whose components is
+  re-encrypted under its own random Scalar s_i_d.
+* The terms T4A, T4B and the response s4 are computed once per
+  component, over that component's ciphertexts, each with a blinding
+  w4_d of its own. Writing out_i_d for component d of output card i, and
+  wp_i and up_i for the announcement and the permuted challenge of
+  {{deal}}, the per-component terms are:
+
+~~~
+T4A_d = (sum over i of wp_i * out_i_d.A) - w4_d * G
+T4B_d = (sum over i of wp_i * out_i_d.B) - w4_d * PK
+s4_d  = w4_d + c * (sum over i of s_i_d * up_i)
+~~~
+
+* The challenge c takes all w of T4A and then all w of T4B, in component
+  order, where the width-one proof takes one of each; and the
+  serializations of the input and output decks run over every component
+  of every card in order.
+* The verifier recomputes T4A_d and T4B_d from s4_d and that component's
+  input ciphertexts, and accepts only if the challenge matches.
+
+Everything else is computed once and shared across the components: the
+permutation commitment C, the challenges u, the commitment chain Ch, the
+terms T1, T2, T3 and Th, and the responses s1, s2, s3, sh and sp.
+Sharing them is not an optimization. It is what binds every component to
+one permutation, and {{factions-security}} says what goes wrong without it.
+
+## Round 3: The Deal
+
+This is the deal round of {{deal}}, with every card dealt to one
+participant. A card of width w occupies w positions, numbered k * w + d
+for component d of card k, and the round names all w positions of each
+card with the same recipient and the kind to_one.
+
+Check, in addition to the checks of {{deal}}: the targets name every
+position of every card exactly once; the w positions of a card name the
+same recipient; and each participant is the recipient of exactly one
+card.
+
+When the round closes, each participant decrypts its own card. Its role
+is the r whose M_r equals the first component; a member rejects a run in
+which no role matches. The second and third components are the elements
+it reads with and writes under. The application is told the role. The
+elements are not the application's business: they are keys.
+
+## Round 4: Posts {#posts}
+
+This is an open round. Every participant publishes one post, which is an
+AEAD ciphertext under the key its card writes with, over an empty
+plaintext.
+
+~~~ tls-presentation
+struct {
+    opaque post<V>;
+} PostRound;
+~~~
+
+For a participant whose slot in this round is slot and whose write
+element is E:
+
+~~~
+key   = Hash("faction key", RunCtx || E)[0..Nk-1]
+nonce = Hash("faction nonce", RunCtx || uint32(slot))[0..Nn-1]
+aad   = RunCtx || uint32(slot)
+post  = AEAD(key, nonce, aad, empty)
+~~~
+
+The plaintext is empty because whether a post opens at all is the whole
+of its content, and the slot it sits in already names the participant
+that wrote it. The nonce takes the slot, so two participants that write
+under the same element never use one nonce twice.
+
+Check, for each body in round 4: post is the length of an AEAD
+ciphertext over an empty plaintext for the group's cipher suite. A
+member cannot check anything else about a post, and does not try: a post
+it cannot open is indistinguishable from random to it, which is the
+point.
+
+When round 4 closes, each participant derives the key of its read
+element in the same way and tries to open the post in every slot,
+including its own. The slots that open are its audience. It passes their
+leaf indices to the application.
+
+A participant whose read and write elements are the same opens its own
+post. One whose read element differs from its write element, as Avalon's
+Merlin has, does not. Neither fact is visible to anyone else.
+
+## Applications of the Hidden Audience
+
+
+Hidden roles that know each other:
+: Give k of n participants a secret role, and let the k find each other
+  while the rest learn nothing. The Resistance, Werewolf, Mafia and
+  Secret Hitler are this. The deck gives the k cards one shared element.
+
+A role that reads an audience it is not in:
+: Avalon's Merlin knows who the spies are and must not be known to them.
+  Its card reads with the spies' element and writes under one of its own.
+
+Hidden roles that do not know each other:
+: Most roles are like this, including the majority side of every game
+  above. Each such card gets an element of its own, so its holder can
+  read nobody, which is what the game needs.
+
+A committee that must not be published:
+: Members learn who else is on the committee and no one else does. The
+  group can still prove that the committee has the size it was declared
+  to have, because the shape of the deck is public.
+
+# The Standing Value Component {#component}
+
+
+The services above are runs. A run opens, its rounds close in
+order, and it produces a result, after which it is finished. That shape
+fits a shuffle, a ballot and a sum, and it does not fit a balance.
+
+A balance is a value a member keeps. Settlers of Catan gives a player
+victory points that the other players must not count until the game ends.
+Ticket to Ride gives a player destination tickets that add to its score
+if it built the route and take away from it if it did not, and which of
+those happened stays secret all game. Power Grid gives a player money
+that nobody else counts. Outside games, it is any running total that is
+private to its holder and must still be auditable: an allowance, a quota,
+a position.
+
+None of these can be a run. The value is created once and changed many
+times over many epochs, members join and leave while it stands, and there
+is no round in which it closes. This document therefore specifies a third
+application component rather than a fifth profile. It holds a Pedersen
+commitment {{PEDERSEN}} per value, raises it homomorphically, and proves
+each secret change is legal with a proof of partial knowledge
+{{CDS94}}. The same kind of proof, taken over a deck rather than over a
+set of amounts, binds an increment to a card that was dealt face down, so
+that a player can be made to score what it drew rather than what it would
+like to have drawn.
+
+The design rests on one observation that removes most of the cost. A
+commitment that starts at zero and is only ever raised by amounts from a
+declared set has a total bounded by the number of raises, and the number
+of raises is public. There is no need for a range proof, and no need for
+a proof that the value is not negative.
+
+
+
+## Component Data
+
+~~~ tls-presentation
+struct {
+    uint8 negative;          /* 0 or 1 */
+    uint64 magnitude;
+} Amount;
+
+struct {
+    Amount allowed<V>;       /* the legal secret increments */
+} IncrementSet;
+
+struct {
+    opaque run_id<V>;        /* a shuffle and deal run */
+    uint32 position;
+} CardUse;
+
+enum {
+    reserved(0),
+    forfeit(1),
+    retain(2),
+    (255)
+} OnDeparture;
+
+struct {
+    uint32 owner;          /* leaf index of the owning member */
+    opaque label<V>;       /* what it counts */
+    Element commitment;
+    Amount public_total;   /* the public increments, summed */
+    uint32 secret_updates; /* how many secret increments applied */
+    IncrementSet allowed;
+    Amount card_values<V>; /* what each card is worth */
+    CardUse used<V>;       /* the positions already claimed */
+    OnDeparture on_departure;
+    uint64 epoch;          /* epoch of the last change */
+} StandingValue;
+
+struct {
+    StandingValue values<V>;
+} StandingValueList;
+~~~
+
+The data field of the component's entry in the app_data_dictionary is a
+StandingValueList, sorted by owner and then by label, with no duplicate
+pair. A member rejects an Amount whose negative is not 0 or 1, or whose
+magnitude is at least 2^63, and an IncrementSet that is empty, holds more
+than 64 entries, or is not sorted ascending with no duplicates.
+
+public_total and secret_updates are in the clear and are what make the
+value auditable while it is still secret: {{bound}} shows that they bound
+it.
+
+card_values is empty unless the value takes increments bound to a dealt
+card ({{card}}), and used lists the positions those increments came from.
+Both are in the clear.
+
+## Notation
+
+The group is that of {{group}}, chosen by the group's MLS cipher suite, with Element and
+Scalar as {{deal}} defines them.
+
+HashToScalar and HashToElement are those of {{group}}, which takes them
+from {{RFC9380}} for the cipher suite's curve, with "MLS ZT standing "
+prefixed to the label so that a value derived for this component is
+derived for no other. uint32(i) and uint64(i) are i in network byte
+order.
+
+The commitment generators for a value are G, the group generator, and
+
+~~~
+H = HashToElement("gen", group_id || label)
+~~~
+
+with group_id and label each encoded as `opaque<V>`. A commitment to the
+value v with the randomiser r is
+
+~~~
+C = v * G + r * H
+~~~
+
+where a negative v or r is the Scalar of its magnitude, negated.
+
+H depends on the label and not on the owner, so that the commitments of
+different members with the same label can be added. {{standing-sum}} needs that,
+and nothing needs a per-owner generator.
+
+The proof context of a value is
+
+~~~
+ctx = group_id || label || uint32(owner)
+~~~
+
+with group_id and label each encoded as `opaque<V>`.
+
+## Operations
+
+~~~ tls-presentation
+enum {
+    reserved(0),
+    create(1),
+    public_increment(2),
+    secret_increment(3),
+    card_increment(4),
+    open(5),
+    (255)
+} StandingOperation;
+
+struct {
+    IncrementSet allowed;
+    Amount card_values<V>;   /* empty without card increments */
+    OnDeparture on_departure;
+} StandingCreate;
+
+struct {
+    Element commitment;      /* the new commitment */
+    Scalar c<V>;             /* one per entry in allowed */
+    Scalar z<V>;             /* one per entry in allowed */
+} StandingSecret;
+
+struct {
+    opaque run_id<V>;        /* the deal run the card came from */
+    uint32 position;
+    Element commitment;      /* the new commitment */
+    Scalar c<V>;             /* one per card in the deck */
+    Scalar z1<V>;            /* one per card in the deck */
+    Scalar z2<V>;            /* one per card in the deck */
+} StandingCard;
+
+struct {
+    Amount value;
+    Scalar randomiser;
+} StandingOpen;
+
+struct {
+    StandingOperation operation;
+    uint32 owner;
+    opaque label<V>;
+    select (StandingUpdate.operation) {
+        case create:           StandingCreate create;
+        case public_increment: Amount delta;
+        case secret_increment: StandingSecret secret;
+        case card_increment:   StandingCard card;
+        case open:             StandingOpen open;
+    };
+    opaque signature<V>;
+} StandingUpdate;
+~~~
+
+An AppDataUpdate proposal for this component carries one StandingUpdate.
+Signatures use SafeSignWithLabel with the component's ComponentID:
+
+~~~ tls-presentation
+struct {
+    opaque group_id<V>;
+    uint64 epoch;            /* the epoch the proposal is sent in */
+    uint32 sender;           /* leaf index of the signer */
+    uint32 owner;
+    opaque label<V>;
+    StandingOperation operation;
+    Element prior;           /* the commitment this replaces */
+    Element next;            /* the commitment it leaves */
+} StandingTBS;
+
+signature = SafeSignWithLabel(signature_private_key, ComponentID,
+                              "standing update", StandingTBS)
+~~~
+
+For create, prior is the identity. For open, next equals prior. A member
+rejects a proposal whose prior is not the value's current commitment,
+which is what keeps a proposal from being applied twice: once it has been
+applied, the commitment it names is gone.
+
+### create
+
+Creates a value at zero. commitment is the identity Element, which
+commits to zero with a zero randomiser, so every member can check the
+starting point without being told anything. public_total is zero,
+secret_updates is zero, used is empty, card_values is as the create gives
+it, and epoch is the epoch of the Commit that applies it.
+
+A member rejects a create for a pair of owner and label that already
+exists, or whose owner is not a member of the group.
+
+### public_increment
+
+Adds a public amount. Every member computes the new commitment:
+
+~~~
+C' = C + d * G
+~~~
+
+for the Amount d, and adds d to public_total. There is no proof, and the
+owner takes no part: the commitment is homomorphic, so a value can be
+paid into by a member that cannot read it.
+
+Any member may send a public_increment. Whether the amount is the one the
+application's rules call for is the application's question, not this
+component's, and {{authority}} says why that division is the right one.
+
+### secret_increment
+
+Raises the value by an amount the owner does not disclose, and proves
+that the amount is one of the entries in allowed. Only the owner may send
+one; a member rejects a secret_increment whose sender is not the owner.
+
+Writing D for C' - C, the owner knows an index t and a randomiser rho
+with D = allowed[t] * G + rho * H, and proves it as a proof of partial
+knowledge over the entries of allowed. For each entry k let
+
+~~~
+D_k = D - allowed[k] * G
+~~~
+
+so that D_k is rho * H exactly when k is t. The owner picks a random
+Scalar w, and for every k other than t picks random Scalars c_k and z_k
+and computes the announcement backwards:
+
+~~~
+T_k = z_k * H - c_k * D_k        for k != t
+T_t = w * H
+~~~
+
+It then closes the proof with the challenge over all of them:
+
+~~~
+Tcat = T_0 || T_1 || ... || T_n-1
+c    = HashToScalar("increment", ctx || C || C' || Tcat)
+c_t  = c - (sum of c_k for k != t)
+z_t  = w + c_t * rho
+~~~
+
+The proposal carries C', every c_k and every z_k, in the order of
+allowed.
+
+Check: the lengths of c and z both equal the length of allowed; and with
+T_k recomputed as z_k * H - c_k * D_k for every k,
+
+~~~
+(sum of all c_k) = HashToScalar("increment", ctx || C || C' || Tcat)
+~~~
+
+A member that accepts it sets the commitment to C' and adds one to
+secret_updates.
+
+### card_increment {#card}
+
+Raises the value by what a dealt card is worth, and proves that it is that
+card's worth, without saying which card it is. Only the owner may send
+one.
+
+{{bound}} bounds a secret increment but does not tie it to anything.
+Settlers of Catan declares the set {0, 1} and buys a development card from
+a deck dealt by {{deal}}; the set stops a player awarding itself five
+points, and nothing in a secret_increment stops a player who drew a knight
+from claiming the point. This operation is what ties the increment to the
+card.
+
+It rests on a fact about {{deal}}'s deal: for a position dealt to one
+participant, every decryption share but that participant's is in the group
+state in the clear. Writing (A, B) for the position's ciphertext and
+Dpub for the sum of the published shares,
+
+~~~
+X = B - Dpub
+~~~
+
+is a public Element, and the card at that position is k exactly when the
+owner's own share equals X - M_k, where M_k is the card encoding of
+{{deal}}. So "my card is k" is a statement about the owner's run key,
+and "my increment is what card k is worth" is a statement about the
+commitment. The proof is the disjunction over the deck of their
+conjunction.
+
+Let Yq be the owner's run key in that deal run, m the deck size, values
+the card_values declared at create, and D = C' - C. The owner knows its
+run key yq, the index t of the card it holds, and the randomiser rho. It
+picks random Scalars w1 and w2, and for every k other than t picks random
+Scalars c_k, z1_k and z2_k and computes that branch's announcements
+backwards:
+
+~~~
+T1_k = z1_k * G - c_k * Yq
+T2_k = z1_k * A - c_k * (X - M_k)
+T3_k = z2_k * H - c_k * (D - values_k * G)
+~~~
+
+For the branch t it computes them forwards:
+
+~~~
+T1_t = w1 * G
+T2_t = w1 * A
+T3_t = w2 * H
+~~~
+
+and closes the proof over all of them:
+
+~~~
+Tcat = T1_0 || .. || T1_m-1 || T2_0 || .. || T2_m-1 ||
+       T3_0 || .. || T3_m-1
+c    = HashToScalar("card increment",
+                    ctx || C || C' || A || X || Yq || Tcat)
+c_t  = c - (sum of c_k for k != t)
+z1_t = w1 + c_t * yq
+z2_t = w2 + c_t * rho
+~~~
+
+Here ctx is the card proof context:
+
+~~~
+ctx = group_id || label || uint32(owner) ||
+      run_id || uint32(position)
+~~~
+
+with group_id, label and run_id each encoded as `opaque<V>`.
+
+Check:
+
+1. card_values is not empty, and its length is the deck size of the named
+   run, which a member takes from that run's DealParameters.
+2. The lengths of c, z1 and z2 all equal that deck size.
+3. The named run exists, is a run of profile 3, dealt position to_one to
+   the value's owner, and has closed that deal round.
+4. Yq is the run key the owner published in round 0 of that run, and A, B
+   and the published shares are the ones that run's state holds.
+5. The pair of run_id and position is not already in used.
+6. With T1_k, T2_k and T3_k recomputed from c_k, z1_k and z2_k by the
+   three equations above, the sum of all c_k equals
+   HashToScalar("card increment", ctx || C || C' || A || X || Yq || Tcat).
+
+A member that accepts it sets the commitment to C', adds one to
+secret_updates, and appends the run and position to used. The bound of
+{{bound}} applies with allowed read as the set of distinct values in
+card_values.
+
+Check 5 is this component's business rather than the application's, by the
+rule of {{authority}}: a position is public, so a member can see a second
+claim on it, but the component can also decide it without knowing a single
+rule of the game, and a double claim is not a thing to leave to a
+application's diligence.
+
+### open
+
+Reveals the value and its randomiser. A member checks that
+
+~~~
+commitment = value * G + randomiser * H
+~~~
+
+and that value lies within the bound of {{bound}}. Only the owner may
+send an open; a member rejects one whose sender is not the owner. An
+opened value stays in the list, so that a later reader can check it
+against the changes recorded against it.
+
+## The Bound {#bound}
+
+A value created by create and changed only by the operations above
+satisfies
+
+~~~
+public_total + secret_updates * min(allowed)
+    <= value <=
+public_total + secret_updates * max(allowed)
+~~~
+
+by induction on the updates: the value starts at zero, each
+public_increment moves both the value and public_total by the same
+amount, and each secret_increment moves the value by a member of allowed
+and secret_updates by one.
+
+Every term on the left and the right is in the component's state, so
+every member can compute the bound of a value it cannot read. This is why
+this component has no range proof and no proof of non-negativity: an
+application that needs the value to stay in a range declares an allowed
+set and a count of updates that put it there.
+
+## Secret Contributions to a Public Total {#standing-sum}
+
+An application in which several members each raise their own value in
+secret, and the total is public, checks the total without opening any
+one. The commitments add: if C_i commits to v_i with r_i, then the sum of
+the C_i commits to the sum of the v_i with the sum of the r_i. The
+members publish their randomisers, or a sum of them agreed out of band,
+and every member checks the sum of the commitments against the public
+total.
+
+This works only because H depends on the label and not on the owner.
+
+## Members That Leave {#departure}
+
+
+A value belongs to a member, and only that member can open it. A member
+that leaves the group without opening leaves a value nobody can read.
+
+on_departure says what the group does then, and it is declared at create
+so that it cannot be argued about afterwards:
+
+forfeit:
+: The value is settled at the bottom of its bound, which is the number
+  every member can compute from {{bound}}. The group can finish without
+  the member, which is the only reason to choose anything else.
+
+retain:
+: The commitment stays as it is, unopened. The group cannot finish any
+  computation that needs the value, and the application must say what
+  happens instead.
+
+An application that settles anything of consequence SHOULD choose
+forfeit. A member that can strand the group by leaving has a move, and a
+member with a bad position has a reason to use it.
+
+## Where the Rules Live {#authority}
+
+
+This component enforces exactly one thing: that a change the group cannot
+see is a change the group agreed to allow. Everything else is left to the
+application, and the line is drawn where visibility is.
+
+A public increment is visible. Every member sees the amount, sees who
+proposed it, and can decide whether the rules allowed it. A component
+check would add nothing a member could not do, and would require the
+component to know the rules.
+
+A secret increment is not visible, and no member can check it. That is
+the one case where a cryptographic proof buys something that an
+application check cannot, so that is the one case this component proves.
+
+An application MUST therefore reject a Commit carrying a public increment
+its rules do not allow, in the same way it rejects any other proposal it
+does not want. A member that applies such a Commit has accepted the
+amount.
+
+## Applications of Standing Values
+
+
+A hidden score:
+: Each member holds a total that only it can read, and the group checks
+  at the end that each total is the sum of the changes that were made to
+  it. Settlers of Catan's victory points.
+
+A hidden balance:
+: As above, where most changes are public. A member paid in public and
+  spending in public has a balance nobody can read, at the cost of no
+  proof at all, because the commitment is homomorphic.
+
+A secret contribution to a public total:
+: Several members each raise their own value in secret, and the group
+  checks that the values sum to an amount it knows, without learning any
+  one of them. The commitments add up; so do the openings.
+
+A quota or allowance:
+: A value the group raises in public and the holder spends in secret,
+  where the holder must show at the end that it never spent more than it
+  had.
+
+A score that follows a hidden card:
+: A member is dealt a card only it can read, and the card is worth
+  something. The member proves it scored what the card is worth without
+  showing the card. Settlers of Catan's development cards.
+
 # Using Public Beacons and Signed Time {#external}
+
 
 Some public services publish signed time or signed random values.
 They are not zero-trust in the sense of this document, because they
@@ -1015,6 +2992,7 @@ operator, if it colludes with the last revealer, see the result first.
 This document therefore does not mix them in.
 
 # Security Considerations
+
 
 ## Commit-Reveal Guarantees
 
@@ -1131,7 +3109,331 @@ The group then forks: some members accept the abort Commit and some do
 not. Members SHOULD keep their clocks synchronized. A group can avoid
 the risk by agreeing on a time source ({{external-time}}).
 
+## Randomness Services
+
+
+The output of a run is unpredictable and unbiased if one participant
+is honest, except for the abort bias described in {{abort-bias}}. The
+derivations here preserve that: rejection sampling keeps integers
+uniform, and Fisher-Yates over uniform integers gives a uniform shuffle.
+
+Each derivation uses an application label. An application that used one
+label for two purposes would correlate them.
+
+Members that are not participants get the same result, with no
+guarantee. A candidate in a sortition who wants a guarantee needs to be
+a participant.
+
+## Secure Sum
+
+
+The shares sent by participant i are uniformly random, except i's own
+share, which it never sends. Any set of participants that does not
+include every participant except i therefore learns nothing about v_i
+beyond the result. The result itself can reveal an input: with two
+participants, each learns the other's vector.
+
+Round 2 is sealed. Without that, the last participant to publish its
+total could learn the sum first and shift it to any value.
+
+The profile does not check inputs. A participant can contribute any
+vector. An application that needs bounded inputs needs range proofs,
+which a later profile could add.
+
+A complaint reveals the complainer's seed. Anyone can then read every
+share sent to the complainer. The run aborts, so no totals are
+published, and each share alone is uniformly random.
+
+## Ballot and Veto
+
+
+### Boardroom Ballot
+
+The construction is that of {{OVNET}}. Its ballot secrecy rests on the
+decisional Diffie-Hellman assumption in the group the cipher suite selected, as {{group}} defines it, and its proofs on the random oracle
+model.
+
+A vote stays secret unless all other voters collude. The tally itself
+can reveal votes: with two voters, or a unanimous result, each voter
+learns how the others voted. Who voted is public.
+
+Every proof binds the group, the run, the voter's leaf index and the
+slot. A voter cannot copy another voter's key or ballot, and a proof
+from one run is useless in another. The key proofs stop a voter from
+choosing its key as a function of other voters' keys.
+
+Each slot has its own key. With one key for all slots, the difference
+of two of a voter's B values would reveal the difference of its votes.
+
+Round 1 is sealed, so the last voter cannot see a partial tally before
+it votes. The last voter to reveal can still see the tally first and
+refuse to reveal. That aborts the run with that voter blamed, as described in {{abort}}. A voter that stops after round 0 also blocks
+the tally. This version has no recovery round.
+
+A voter can prove how it voted by revealing x_ik. The profile is
+therefore not resistant to coercion or vote buying.
+
+
+### Anonymous Veto
+
+The anonymous veto has the same assumptions as the ballot. A voter's
+choice stays secret unless all other voters collude. The result
+reveals only whether anyone objected.
+
+The proof in round 1 shows that the voter knows the exponent of V_i
+with base Y_i. A voter therefore cannot choose V_i to cancel another
+voter's objection, which would need the exponents of the other voters'
+values. The sealed round also stops a voter from choosing after seeing
+the others.
+
+A voter that does not follow the protocol can only cause an objection.
+A group that uses the veto accepts that any one member can block the
+action, which is the purpose of a veto. The voter that withholds its
+reveal is blamed, so a member cannot block without being seen to block.
+
+## Shuffle and Deal
+
+
+The deck order stays hidden from any set of participants that leaves
+out at least one honest shuffler, under the decisional Diffie-Hellman
+assumption. The shuffle proof shows that each shuffle is a permutation
+and re-encryption of its input, under the discrete logarithm
+assumption in the random oracle model {{TW10}}. The generators come
+from hashing, so no participant knows a relation between them.
+
+A card dealt to participant q stays hidden from every other set of
+participants, because decryption needs q's share. This holds even if
+all others collude.
+
+A card dealt to every participant but one is hidden from that one only
+because something is kept from it, and that is a stronger requirement
+than it sounds. The excluded participant is a member of the group and
+reads everything the group state holds, and it can compute its own
+share. So if every other share were in the group state in the clear it
+could read the card, and no arrangement of public values avoids this:
+whatever the complement can compute from the group state, the excluded
+participant can compute too. An except deal therefore needs a channel
+that the complement reads and the excluded participant does not. The
+exclusion key is that channel, and it is why a card dealt to all but
+one costs a key per participant while a card dealt to one costs
+nothing beyond the deal.
+
+Each exclusion key has one generator, which could send different keys
+to different members of the complement, or send the key to the
+excluded participant. The commitment catches the first: a complement
+member checks KeyCommit before using the key, and complains if it does
+not match, so a generator that equivocates is blamed and the run ends.
+Nothing catches the second, and nothing needs to. A complement member
+that wants the excluded participant to know its card can simply tell
+it the card. An except deal keeps a card from a participant that
+follows the protocol and reads the group state; it cannot keep it from
+a participant that one of its readers chooses to tell. That is the
+bargain Hanabi makes at a table, and the protocol makes the same one.
+
+A sealed share is the only value in this profile that one member can
+check and another cannot, which is why {{complaints}} exists and why
+nothing before this needed it. A holder that seals a share which does
+not verify has not stolen anything: it has refused to pass the card,
+in a way its recipient can prove.
+
+A pass adds a reader rather than moving a card, as {{pass}} says. A
+participant that has held a card can read it for the rest of the run,
+and a game whose rules depend on the giver forgetting cannot be built
+on this profile.
+
+A recipient MUST retain the leaf HPKE private key of the epoch in
+which a sealed share or an exclusion key was sent to it until it has
+unsealed that value. Ordinary MLS operation deletes that key when the
+member next updates its leaf, and a member that has deleted it cannot
+read what was sent, which ends the run as surely as a participant that
+stopped.
+
+Check 4 prevents a leak. If a position were dealt privately to q and then to r,
+the shares published in the two rounds together would include every
+participant's share. Every member could then read the card.
+
+A participant that does not contribute to a deal round blocks the
+game, and is blamed when the run aborts. A threshold joint key would
+let the game go on without it, but would let a threshold of colluders
+read any card. That is left to a later profile.
+
+The state grows by about 2m elements and 2m scalars per shuffle, and
+about 100 bytes per share. For a 52-card deck and six participants the
+shuffles take about 60 kilobytes. Exclusion keys cost one commitment
+and n - 2 HPKE ciphertexts per participant, once, for n participants.
+A card dealt to all but one costs the same n - 1 shares as a card dealt
+to one, sealed rather than in the clear, plus the AEAD overhead on each.
+A pass costs one HPKE ciphertext.
+
+A cheaper variant uses commutative encryption with no shuffle proofs.
+Each participant reveals its keys at the end, and every member then
+checks every shuffle. Cheating is caught only after the game. Every
+card must then be encoded as a quadratic residue. Otherwise an
+encrypted card leaks its Legendre symbol, which is the known flaw in
+the original commutative-encryption protocol. This document does not
+specify that variant.
+
+## Hidden Audience {#factions-security}
+
+
+The security of the shuffle, the deal and the joint key is that of
+{{deal}}, which this profile uses unchanged except for the width of
+the deck. What follows is what this profile adds.
+
+**A public card cannot be a key.** The card encoding of {{deal}} is a
+hash, so every member computes every M_k. A faction key derived from one
+would be held by every member, including the participants it is meant to
+exclude. This is why {{elements}} exists, and it is the whole reason this
+profile is not simply a deal of role cards.
+
+**Why the contributions carry a proof of knowledge.** Without one, the
+last participant to contribute to an element can force its value. The
+ciphertexts are homomorphic, so that participant can set its
+contribution to an encryption of the identity minus the sum of the
+others' ciphertexts, which it can compute without knowing their
+plaintexts. The element would then be the identity, a value every member
+knows, and the faction key derived from it would be public. The proof of
+knowledge of x stops this: a participant cannot prove knowledge of the
+discrete logarithm of a value it derived by subtracting ciphertexts it
+cannot open.
+
+**Why the role and the keys are shuffled together.** A participant's
+role and its elements must come from the same card. If a prover could
+commit to one permutation and apply another to a component, it could
+deal a participant one card's role and another card's key: a participant
+told it is on the majority side while holding the minority's key, which
+every member of that minority would then count as one of their own. The
+permutation commitment, its challenges and the commitment chain are
+shared across the components for exactly this reason, and a prover that
+applies a different permutation to any component fails the check.
+
+**What the posts reveal.** Every slot in round 4 carries a post of the
+same length, and every participant contributes one, so neither
+contributing nor the size of what is contributed says anything about a
+role. A participant learns which slots share its read element and
+nothing else: it cannot tell whether a post it failed to open was
+written under one element or another, nor how many distinct elements the
+posts it could not open were written under.
+
+**What a reader can do.** A participant that holds an element can both
+read and write with it unless its card separates the two. This is why a
+card carries a read element and a write element rather than one element:
+a role that must read an audience without being taken for a member of it
+needs an element to write under that nobody reads. A participant whose
+read and write elements are the same can post as a member of its
+audience, which for a faction that knows itself is correct and for a
+reader like Merlin would not be.
+
+**A faction of one learns nothing from the channel.** Its element is its
+own, so the only post it opens is its own, which is what a participant
+with no audience sees. Such a participant learns its role from the role
+component of its card and from nothing else. A deck in which every
+faction has at least two members could omit the role component, but this
+profile does not: a participant that cannot tell its own role from a
+participant with no fellows is a participant that cannot play.
+
+**What this profile does not do.** It does not keep a faction member
+from telling an outsider: any participant can publish what it was dealt,
+and no protocol can stop it. It does not prove non-membership. A
+participant that was not dealt the spy element cannot demonstrate that,
+because the only evidence is the absence of a key, and absence is not
+evidence a verifier can check. Where an application needs an accusation
+to carry weight, it needs a proof of non-possession, which is an open issue ({{open-issues}}).
+
+**Collusion.** All participants together know every element, as all
+participants together know the joint key's secret. A coalition of fewer
+than all of them knows no element it was not dealt.
+
+**State size.** Round 1 costs q ciphertexts and q proofs per
+participant, about 200 bytes each. The deck is 3n ciphertexts and each
+shuffle is about three times the size of a width-one shuffle over n
+cards. Round 4 costs one AEAD tag per participant. For ten participants
+and six elements the whole run is a few tens of kilobytes, dominated by
+the shuffles.
+
+## Standing Values
+
+
+The commitment is that of {{PEDERSEN}}. It is binding under the discrete
+logarithm assumption and hiding unconditionally. H comes from hashing, so
+no member knows its discrete logarithm with respect to G, and no member
+can open a commitment to two different values.
+
+The proof of a secret increment is a proof of partial knowledge
+{{CDS94}}. A prover that knows the randomiser for one entry of allowed
+can complete the proof; a prover whose increment is not in allowed must
+forge every branch, and the challenges sum to the hash, so it can choose
+all but one of them. The branch it cannot choose needs the discrete
+logarithm of G with respect to H. The proof does not say which entry was
+used, which is the whole point: the group learns that the increase was
+legal and not what it was.
+
+Each secret increment draws a fresh randomiser, so two increases of the
+same amount give unequal commitments. Without that, a member watching the
+state could tell that two members gained the same amount, or that one
+member gained the same amount twice.
+
+A proposal binds the commitment it replaces and the commitment it leaves,
+both in the signed content and in the challenge of the proof. It
+therefore cannot be replayed against a different prior commitment, nor in
+a later epoch, because by then the prior commitment has moved on. The
+proof context binds the owner and the label, so a proof made for one
+value does not verify for another, and a member cannot reuse another
+member's proof.
+
+**What a secret increment does not do.** It proves that the increment is a
+member of a declared set, and nothing more. It does not prove that the
+increment is the one the application's rules call for: Settlers of Catan
+declares the set {0, 1}, and that stops a player awarding itself five
+points but not a player who drew a knight from claiming the point.
+{{card}} is the operation that closes this, and an application whose
+increments come from a dealt card SHOULD use it rather than
+secret_increment. An application whose increments do not come from a
+dealt card -- a member deciding in secret how much of a known total to
+take -- has nothing to bind them to, and a declared set is the most that
+can be said.
+
+**Why the card proof binds what it binds.** The owner's run key yq is
+fixed by Yq, which that deal run published, so yq * A is a fixed Element,
+so X - M_k holds for exactly one k. A prover can therefore complete the
+first two statements of a branch only for the card it actually holds, and
+the third statement of that branch forces the increment to what the
+declared table says that card is worth. Every other branch needs the
+discrete logarithm of G with respect to H, or of Yq, and the challenges
+sum to the hash, so the prover chooses all but one of them. The proof is
+witness indistinguishable: a verifier sees one challenge and two responses
+per card whatever the truth, and learns neither the card nor the amount.
+
+The proof binds A, X and Yq in its challenge, so it does not verify
+against another position, another deal run, or another member's run key,
+and its context binds the owner, the label and the position, so a proof
+made for one value does not verify for another. What the component checks
+beyond the proof is that the run and the position are real, that the
+position was dealt to_one to this owner, and that the position has not
+been claimed before.
+
+The owner's own decryption share is never published, so the card stays
+secret while the increment is proved. That is the difference between this
+and opening the cards at the end: it is prevention rather than detection,
+and the card need never be shown at all.
+
+**Public increments are not this component's business.** {{authority}}
+gives the reasoning. The short form is that a public increment is in the
+clear and attributable, so every member can see an illegitimate one and
+the application can reject it; a secret increment is hidden, so only a
+proof can bound it. Putting the application's rules in the component
+would mean the component knowing what a game owes a player, which it
+cannot.
+
+**State size.** A value costs an Element, two counters, and its declared
+set. A public increment costs an Amount and no proof. A secret increment
+costs two Scalars per entry in allowed, so 64 bytes times the size of the
+set: about 128 bytes for Catan's {0, 1} and about 1.5 kilobytes for a
+set of twenty-four signed ticket values. An open costs an Amount and a
+Scalar.
+
 # IANA Considerations {#iana}
+
 
 IANA is requested to add the following entries to the "MLS Component
 Types" registry defined in {{Section 7.5 of I-D.ietf-mls-extensions}}:
@@ -1140,9 +3442,8 @@ Types" registry defined in {{Section 7.5 of I-D.ietf-mls-extensions}}:
 |---|---|---|---|---|
 | TBD1 | zero_trust_commit_reveal | GC,SK | N | RFC XXXX |
 | TBD2 | zero_trust_public_key_run | GC,SK,HP | N | RFC XXXX |
+| TBD3 | zero_trust_standing_value | GC,SK | N | RFC XXXX |
 {: title="New MLS component types"}
-
-{{ZT-STANDING}} asks for a third, zero_trust_standing_value.
 
 Until IANA assigns values, implementations use 0xF0B1 for
 zero_trust_commit_reveal, 0xF0B2 for zero_trust_public_key_run and
@@ -1155,18 +3456,25 @@ document:
 | Profile | Name | Reference |
 |---|---|---|
 | 0 | reserved | RFC XXXX |
-| 1 | secure_sum | {{ZT-SUM}} |
-| 2 | boardroom_ballot | {{ZT-BALLOT}} |
-| 3 | shuffle_and_deal | {{ZT-DEAL}} |
-| 4 | anonymous_veto | {{ZT-BALLOT}} |
-| 5 | hidden_audience | {{ZT-FACTIONS}} |
+| 1 | secure_sum | RFC XXXX |
+| 2 | boardroom_ballot | RFC XXXX |
+| 3 | shuffle_and_deal | RFC XXXX |
+| 4 | anonymous_veto | RFC XXXX |
+| 5 | hidden_audience | RFC XXXX |
 {: title="Public key run profiles"}
 
-A later version will decide whether profiles need an IANA registry.
+Each is specified in the section named for it: {{sum}}, {{ballot}},
+{{veto}}, {{deal}} and {{factions}}.
+
+Whether these numbers need a registry of their own is open
+({{open-issues}}). This document defines every profile it numbers, so
+nothing here needs one; a registry would be for profiles defined by
+other documents, which is when a registry earns its keep.
 
 --- back
 
 # Design Rationale
+
 
 Why commitments are signed:
 : The AppDataUpdate processing in {{I-D.ietf-mls-extensions}} gives the
@@ -1201,7 +3509,7 @@ Why a third component is not a profile:
 : Everything these two components hold is a run: it opens, its rounds
   close in order, it produces a result, and it is finished. A value a
   member keeps across many epochs is none of those things, so
-  {{ZT-STANDING}} is a component rather than a profile. A profile that
+  {{component}} is a component rather than a profile. A profile that
   tried to hold standing state would have to keep a run open for as long
   as the state lasts, and a run that never closes has no result and
   nothing to blame a participant for.
@@ -1248,7 +3556,8 @@ Why no one-round mode:
   {{RFC9591}} signatures are not unique, so a signer can choose among
   many valid signatures.
 
-# Open Issues
+# Open Issues {#open-issues}
+
 
 1. Should a single Commit be allowed to both seal and complete a run?
    This version forbids it, to keep the rule that no reveal is sent
@@ -1264,9 +3573,12 @@ Why no one-round mode:
 5. Should the public key run component reuse the commit-reveal
    component's state for its sealed rounds, or keep its own copy of the
    same rules?
-6. Should profiles get an IANA registry? Run extension types
-   ({{extensions}}) need one as soon as this document or another defines
-   a type, and the two registries raise the same question.
+6. Should profiles get an IANA registry? This document defines all
+   five profiles it numbers, so none is needed for them; the question is
+   whether one is wanted before another document defines a sixth. Run
+   extension types ({{extensions}}) need one as soon as this document or
+   another defines a type, and the two registries raise the same
+   question.
 7. Per-round deadlines. A round records the epoch it opened in, so a
    deadline could be stated as an offset from it, or as a drand round
    number per round. The open question is what a member measures
@@ -1290,6 +3602,89 @@ Why no one-round mode:
     ({{group}}). The procedure is the same and only ristretto255 has
     vectors.
 
+## Secure sum
+
+
+1. Should a later profile add range proofs on inputs?
+
+## Ballot and veto
+
+
+1. The ballot has no recovery when a voter stops after round 0. Should
+   a later version add the recovery round from the literature?
+2. Should approval voting (any number of options) be a parameter?
+
+## Shuffle and deal
+
+
+1. Should a threshold joint key be a parameter, so a game can go on
+   without a participant who stops? The component now carries a quorum
+   per round, which is what such a variant needs from it: its deal
+   rounds would close on k shares. What is left is the distributed key
+   generation that makes k shares sufficient, and the collusion bound
+   it brings, since a threshold key is secret against fewer than k
+   participants rather than against all but one.
+2. Should members keep only the last shuffled deck in the group
+   state, to save space?
+3. Should a target be able to name an arbitrary set of readers, rather
+   than one participant, all of them, or all but one? The construction
+   is the same with a key per set. Nothing in the survey of games
+   behind this profile asks for it: the sets those games read with are
+   a hand, a hand facing out, and the table.
+4. Should a position be returnable to the deck and shuffled again, as
+   the court deck of Coup needs? The shuffle proof over the returned
+   positions alone is the same proof over a shorter list, but the
+   returned positions must then be dealt a second time, which check 4
+   of {{deals}} forbids. Either the check needs an exception for a
+   position that was shuffled again, or such a deck needs fresh
+   positions and a deck large enough to hold them.
+5. Should a pass be able to remove the passer as a reader? Not by this
+   construction: the passer computed a share and cannot be made to
+   forget it. A game that needs it would have to deal the card again
+   from a reshuffled deck, which is open issue 4.
+
+## Hidden audience
+
+
+1. Proof of non-possession. An application in which a participant is
+   accused of holding a hidden role has no way for the accused to
+   demonstrate otherwise. A construction would have to prove that a
+   dealt ciphertext does not encrypt a given element, without revealing
+   what it does encrypt, and without the prover being able to lie in the
+   other direction.
+2. Should the role component be optional? A deck in which every faction
+   has at least two members gives each participant its role implicitly,
+   because the posts it opens name its fellows. Dropping the component
+   would cut the deck from width three to width two.
+3. Reusing the channel. An application that needs the same audience over
+   several rounds, as Werewolf does every night, can reuse the key with a
+   fresh nonce per round. A participant removed from the group keeps the
+   key it was dealt, so an application that removes participants needs
+   either a new run or a re-keying round this document does not specify.
+4. Whether the shuffle should carry its width in the run's parameters
+   rather than being fixed at three by the card format, so that a future
+   profile can share the same shuffle round.
+
+## Standing values
+
+
+1. Whether a card proof should be able to name several positions at once.
+   A player holding four development cards proves four increments, each
+   linear in the deck. One proof over a subset of positions would be
+   shorter than four proofs, and would also hide how many of the four were
+   worth anything, which four separate updates do not.
+2. Whether a value should be able to change owner. Nothing here moves a
+   value from one member to another, because the randomiser is the
+   owner's and no one else can open the commitment afterwards. A
+   transfer would need the old owner to hand the randomiser to the new
+   one, which the new owner cannot verify until it opens.
+3. Whether the group should be able to prove that a member's value was
+   never opened, as distinct from never created.
+4. Whether an application that wants a value private to a subgroup
+   rather than to one member can use the same component with a joint
+   randomiser, and what happens when one holder of that randomiser
+   leaves.
+
 # Acknowledgments
 {:numbered="false"}
 
@@ -1299,6 +3694,9 @@ state that every member checks as part of processing a Commit, none of
 what is specified here would have anywhere to live.
 
 None of the cryptography is this document's. Each construction is
-credited where it is used, and the work here is mostly a matter of
-choosing which existing result to reach for and binding it to MLS
-group state so that the binding is checked rather than assumed.
+credited where it is used: the Open Vote Network and the anonymous veto
+network behind the ballot profiles, the shuffle and its proofs behind
+the deal, and the secret sharing behind the sum. The work here is
+mostly a matter of choosing which existing result to reach for and
+binding it to MLS group state so that the binding is checked rather
+than assumed.

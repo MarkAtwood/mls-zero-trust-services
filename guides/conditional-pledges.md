@@ -11,7 +11,7 @@ one to commit.
 
 **Construction:** Each participant encrypts two values under the joint
 key of the public key run component, as in the [shuffle and deal
-draft](../draft-atwood-mls-zt-deal.md): its pledge bit v, and its signed
+draft](../draft-atwood-mls-zero-trust-services.md): its pledge bit v, and its signed
 pledge or a blank. It proves, with an OR proof, that either v is 0 and
 the second value is a blank, or v is 1. The participants add the
 encrypted bits and decrypt only the sum, which is the count. If the

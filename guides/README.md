@@ -9,11 +9,11 @@ are guides here, to be promoted to drafts when someone needs them.
 
 | Construction | Draft | Component | Uses |
 |---|---|---|---|
-| Beacon, integers, shuffles, public sortition | [randomness](../draft-atwood-mls-zt-randomness.md) | commit-reveal | committee and jury selection, random audits, fair rotation, MLS duty order |
-| Secure sum | [secure sum](../draft-atwood-mls-zt-secure-sum.md) | public key run, profile 1 | pay equity, histograms, availability counts, private surveys |
-| Secret ballot | [ballot](../draft-atwood-mls-zt-ballot.md) | public key run, profile 2 | membership and policy votes, elections |
-| Anonymous veto | [ballot](../draft-atwood-mls-zt-ballot.md) | public key run, profile 4 | "does anyone object?" |
-| Shuffle and deal | [deal](../draft-atwood-mls-zt-deal.md) | public key run, profile 3 | secret assignment, secret sortition, card games |
+| Beacon, integers, shuffles, public sortition | [randomness](../draft-atwood-mls-zero-trust-services.md) | commit-reveal | committee and jury selection, random audits, fair rotation, MLS duty order |
+| Secure sum | [secure sum](../draft-atwood-mls-zero-trust-services.md) | public key run, profile 1 | pay equity, histograms, availability counts, private surveys |
+| Secret ballot | [ballot](../draft-atwood-mls-zero-trust-services.md) | public key run, profile 2 | membership and policy votes, elections |
+| Anonymous veto | [ballot](../draft-atwood-mls-zero-trust-services.md) | public key run, profile 4 | "does anyone object?" |
+| Shuffle and deal | [deal](../draft-atwood-mls-zero-trust-services.md) | public key run, profile 3 | secret assignment, secret sortition, card games |
 
 ## Guides
 
