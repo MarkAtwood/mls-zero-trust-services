@@ -41,7 +41,7 @@ informative:
     title: A 2-Round Anonymous Veto Protocol
     author:
     - name: Feng Hao
-    - name: Piotr Zielinski
+    - name: Piotr Zieliński
     date: 2006
     refcontent: Security Protocols Workshop 2006, LNCS 5087
   BARNETTSMART:
@@ -87,7 +87,7 @@ informative:
     title: "Proofs of Partial Knowledge and Simplified Design of Witness Hiding Protocols"
     author:
     - name: Ronald Cramer
-    - name: Ivan Damgaard
+    - name: Ivan Damgård
     - name: Berry Schoenmakers
     date: 1994
     refcontent: CRYPTO 1994, LNCS 839
@@ -107,10 +107,17 @@ informative:
     - name: Richard Cleve
     date: 1986
     refcontent: 18th ACM Symposium on Theory of Computing (STOC), pp. 364-369
+  COPPERSMITH:
+    title: Cheating at Mental Poker
+    author:
+    - name: Don Coppersmith
+    date: 1986
+    refcontent: CRYPTO 1985, LNCS 218, pp. 104-107
+    target: https://doi.org/10.1007/3-540-39799-X_10
   DRAND:
     title: 'drand: Distributed Randomness Beacon'
     author:
-      org: League of Entropy
+      org: drand project
     date: 2026
     target: https://docs.drand.love/
   HANDSHAKE:
@@ -138,21 +145,36 @@ informative:
     - name: Moti Yung
     date: 2002
     refcontent: PKC 2002, LNCS 2274
+  LIPTON:
+    title: How to Cheat at Mental Poker
+    author:
+    - name: Richard J. Lipton
+    date: 1981
+    refcontent: AMS Short Course on Cryptography
+  MCCORRY:
+    title: A Smart Contract for Boardroom Voting with Maximum Voter Privacy
+    author:
+    - name: Patrick McCorry
+    - name: Siamak F. Shahandashti
+    - name: Feng Hao
+    date: 2017
+    refcontent: Financial Cryptography 2017, LNCS 10322, pp. 357-375
+    target: https://doi.org/10.1007/978-3-319-70972-7_20
   NISTBEACON:
     title: 'A Reference for Randomness Beacons: Format and Protocol Version 2'
     author:
     - name: John Kelsey
-    - name: Luis T. A. N. Brandao
-    - name: Rene Peralta
+    - name: Luís T. A. N. Brandão
+    - name: René Peralta
     - name: Harold Booth
     date: 2019
-    refcontent: NISTIR 8213 (Draft)
+    refcontent: NIST IR 8213 (Initial Public Draft)
   OVNET:
     title: Anonymous voting by two-round public discussion
     author:
     - name: Feng Hao
     - name: Peter Y. A. Ryan
-    - name: Piotr Zielinski
+    - name: Piotr Zieliński
     date: 2010
     refcontent: IET Information Security 4(2), pp. 62-67
   PEDERSEN:
@@ -185,8 +207,8 @@ informative:
   TW10:
     title: Proofs of Restricted Shuffles
     author:
-    - name: Bjoern Terelius
-    - name: Douglas Wikstroem
+    - name: Björn Terelius
+    - name: Douglas Wikström
     date: 2010
     refcontent: AFRICACRYPT 2010, LNCS 6055
   VDF:
@@ -194,7 +216,7 @@ informative:
     author:
     - name: Dan Boneh
     - name: Joseph Bonneau
-    - name: Benedikt Buenz
+    - name: Benedikt Bünz
     - name: Ben Fisch
     date: 2018
     refcontent: CRYPTO 2018, LNCS 10991
@@ -1299,10 +1321,11 @@ entry k of every participant's total.
 # Boardroom Ballot Profile {#ballot}
 
 A small group often needs a secret vote with no one trusted to count
-it. The Open Vote Network {{OVNET}} is a two-round self-tallying
-protocol {{KY02}} that fits an MLS group: every message is public to
-the group, and no secret channels are needed. This document specifies
-it as profile 2 of the public key run component ({{building-blocks}}).
+it. The two-round self-tallying protocol {{KY02}} of {{OVNET}}, later
+known as the Open Vote Network {{MCCORRY}}, fits an MLS group: every
+message is public to the group, and no secret channels are needed. This
+document specifies it as profile 2 of the public key run component
+({{building-blocks}}).
 
 Often a group needs less than a tally. "Does anyone object?" needs only
 a yes or no, and an objector may not want to be known. The anonymous
@@ -1312,8 +1335,8 @@ document specifies it as profile 4.
 ## Function
 
 Participants vote on a question. Each vote stays secret. Every member
-can check the tally. There are no talliers. The construction is the
-Open Vote Network {{OVNET}}, a self-tallying protocol {{KY02}}. Helios
+can check the tally. There are no talliers. The construction is that of
+{{OVNET}}, a self-tallying protocol {{KY02}}. Helios
 {{HELIOS}} deploys a related homomorphic tally, but with trustees.
 
 ## Parameters
@@ -3206,9 +3229,13 @@ A pass costs one HPKE ciphertext.
 A cheaper variant uses commutative encryption with no shuffle proofs.
 Each participant reveals its keys at the end, and every member then
 checks every shuffle. Cheating is caught only after the game. Every
-card must then be encoded as a quadratic residue. Otherwise an
-encrypted card leaks its Legendre symbol, which is the known flaw in
-the original commutative-encryption protocol. This document does not
+card must then be encoded as a quadratic residue, and the prime chosen
+so that p-1 has no small odd prime factor. Otherwise an encrypted card
+leaks its Legendre symbol, the flaw {{LIPTON}} found in the original
+commutative-encryption protocol; encoding the cards as quadratic
+residues closes only that case, because {{COPPERSMITH}} generalised the
+attack to the r-th power residue character for any small prime r
+dividing p-1. This document does not
 specify that variant.
 
 ## Hidden Audience {#factions-security}
@@ -3329,10 +3356,9 @@ member checks against the Commit carrying the proposal. The prior
 commitment is not what does that: a proposal that was never applied --
 dropped, or carried in a Commit that lost a race -- leaves the prior
 commitment exactly where it was, and only the signed epoch keeps it from
-being sent again. The
-proof context binds the owner and the label, so a proof made for one
-value does not verify for another, and a member cannot reuse another
-member's proof.
+being sent again. The proof context binds the owner and the label, so a
+proof made for one value does not verify for another, and a member
+cannot reuse another member's proof.
 
 **What a secret increment does not do.** It proves that the increment is a
 member of a declared set, and nothing more. It does not prove that the
