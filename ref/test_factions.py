@@ -204,7 +204,7 @@ class WidthShuffle(unittest.TestCase):
             r[j] = d.rand_scalar()
             C[j] = add(base(r[j]), Hs[i])
         base_u = c_ + d.ser_w(deck) + d.ser_w(out) + b"".join(C)
-        u = [d.h2s(b"shuffle u", base_u + d.u32(j)) for j in range(n)]
+        u = [d.h2s(b"shuffle-u", base_u + d.u32(j)) for j in range(n)]
         up = [u[psi[i]] for i in range(n)]
         rh = [d.rand_scalar() for _ in range(n)]
         Ch = [H]
@@ -221,7 +221,7 @@ class WidthShuffle(unittest.TestCase):
         T4B = [sub(d.msum(mul(wp[i], out[i][c][1]) for i in range(n)), mul(w4[c], pk))
                for c in range(w)]
         Th = [add(base(wh[i]), mul(wp[i], Ch[i])) for i in range(n)]
-        c = d.h2s(b"shuffle c", base_u + b"".join(Ch[1:]) + pk + T1 + T2 + T3
+        c = d.h2s(b"shuffle-c", base_u + b"".join(Ch[1:]) + pk + T1 + T2 + T3
                   + b"".join(T4A) + b"".join(T4B) + b"".join(Th))
         rbar = sum(r) % L
         v = [0] * (n + 1)

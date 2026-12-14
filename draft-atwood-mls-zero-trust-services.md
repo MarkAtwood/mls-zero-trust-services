@@ -856,15 +856,19 @@ DST = "MLS-ZT-v1-" || Label || "-with-" || SuiteID
 
 where Label is the ASCII label given where the value is derived, such as
 "deal-card" or "ballot-bit", and SuiteID is the group's identifier from
-the table above. The tag is a fixed ASCII string. It carries no
-group_id, no run_id and nothing else a member chooses, so it cannot
-exceed the 255 bytes `expand_message` allows and never reaches the
-oversize-tag rule of {{Section 5.3.3 of RFC9380}}. What separates one
+the table above. Every label in this document is lowercase ASCII words
+joined by hyphens, so that a tag is one identifier with no space in it,
+as every tag in {{RFC9380}} is. The tag is a fixed ASCII string. It
+carries no group_id, no run_id and nothing else a member chooses, so it
+cannot exceed the 255 bytes `expand_message` allows and never reaches
+the oversize-tag rule of {{Section 5.3.3 of RFC9380}}. What separates one
 run from another is carried in the message instead, which is where a
-variable-length value belongs: RunCtx ({{deal}}) does that for every
-derivation in a run, and it binds the epoch the run opened in, so a
-value derived in one run is derived in no other even if a later run
-reuses its run_id.
+variable-length value belongs. Each profile says what it puts there:
+the ballot and the veto hash their ProofContext ({{ballot}}), the deal
+and the hidden audience hash a RunCtx of their own ({{deal}}), and
+{{component}} hashes neither, because a standing value is not a run.
+Each of those binds the epoch its run opened in, so a value derived in
+one run is derived in no other even if a later run reuses its run_id.
 
 Putting the label in the tag rather than in front of the message is what
 makes the derivation unambiguous. `expand_message` appends the tag's
@@ -1786,7 +1790,7 @@ round the shuffle is in, which is 1 in this profile and 2 in
 
    ~~~
    U   = ctx || inputs || outputs || C_1 || ... || C_m
-   u_j = HashToScalar("shuffle u", U || uint32(j))
+   u_j = HashToScalar("shuffle-u", U || uint32(j))
    ~~~
 
    where inputs and outputs are all ciphertexts, A then B, in order.
@@ -1805,7 +1809,7 @@ round the shuffle is in, which is 1 in this profile and 2 in
    T4A = sum(wp_i * At_i) - w4 * G
    T4B = sum(wp_i * Bt_i) - w4 * PK
    Th_i = wh_i * G + wp_i * Ch_(i-1)
-   c = HashToScalar("shuffle c", U || Ch_1 || ... || Ch_m ||
+   c = HashToScalar("shuffle-c", U || Ch_1 || ... || Ch_m ||
          PK || T1 || T2 || T3 || T4A || T4B ||
          Th_1 || ... || Th_m)
    ~~~
@@ -2725,7 +2729,7 @@ and closes the proof over all of them:
 ~~~
 Tcat = T1_0 || .. || T1_m-1 || T2_0 || .. || T2_m-1 ||
        T3_0 || .. || T3_m-1
-c    = HashToScalar("card increment",
+c    = HashToScalar("card-increment",
                     ctx || C || C' || A || X || Yq || Tcat)
 c_t  = c - (sum of c_k for k != t)
 z1_t = w1 + c_t * yq
@@ -2753,7 +2757,7 @@ Check:
 5. The pair of run_id and position is not already in used.
 6. With T1_k, T2_k and T3_k recomputed from c_k, z1_k and z2_k by the
    three equations above, the sum of all c_k equals
-   HashToScalar("card increment", ctx || C || C' || A || X || Yq || Tcat).
+   HashToScalar("card-increment", ctx || C || C' || A || X || Yq || Tcat).
 
 A member that accepts it sets the commitment to C', adds one to
 secret_updates, and appends the run and position to used. The bound of
@@ -3090,9 +3094,11 @@ A vote stays secret unless all other voters collude. The tally itself
 can reveal votes: with two voters, or a unanimous result, each voter
 learns how the others voted. Who voted is public.
 
-Every proof binds the group, the run, the voter's leaf index and the
-slot. A voter cannot copy another voter's key or ballot, and a proof
-from one run is useless in another. The key proofs stop a voter from
+Every proof binds the group, the run, the epoch the run opened in, the
+voter's leaf index and the slot. A voter cannot copy another voter's key
+or ballot, and a proof from one run is useless in another, including a
+later run that reuses an ended run's run_id, which is what the epoch is
+there for. The key proofs stop a voter from
 choosing its key as a function of other voters' keys.
 
 Each slot has its own key. With one key for all slots, the difference
@@ -3316,9 +3322,14 @@ state could tell that two members gained the same amount, or that one
 member gained the same amount twice.
 
 A proposal binds the commitment it replaces and the commitment it leaves,
-both in the signed content and in the challenge of the proof. It
-therefore cannot be replayed against a different prior commitment, nor in
-a later epoch, because by then the prior commitment has moved on. The
+both in the signed content and in the challenge of the proof, so it
+cannot be replayed against a different prior commitment. What stops it
+being replayed in a later epoch is the epoch in StandingTBS, which a
+member checks against the Commit carrying the proposal. The prior
+commitment is not what does that: a proposal that was never applied --
+dropped, or carried in a Commit that lost a race -- leaves the prior
+commitment exactly where it was, and only the signed epoch keeps it from
+being sent again. The
 proof context binds the owner and the label, so a proof made for one
 value does not verify for another, and a member cannot reuse another
 member's proof.

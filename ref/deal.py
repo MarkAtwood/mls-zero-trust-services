@@ -101,7 +101,7 @@ def shuffle(c_, rc, deck, pk, rng=random.SystemRandom()):
         C[j] = add(base(r[j]), Hs[i])
     # 2. challenges per input
     base_u = c_ + ser(deck) + ser(out) + b"".join(C)
-    u = [h2s(b"shuffle u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
+    u = [h2s(b"shuffle-u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
     up = [u[psi[i]] for i in range(N)]
     # 4. commitment chain
     rh = [rand_scalar() for _ in range(N)]
@@ -118,7 +118,7 @@ def shuffle(c_, rc, deck, pk, rng=random.SystemRandom()):
     T4A = sub(msum(mul(wp[i], out[i][0]) for i in range(N)), base(w4))
     T4B = sub(msum(mul(wp[i], out[i][1]) for i in range(N)), mul(w4, pk))
     Th = [add(base(wh[i]), mul(wp[i], Ch[i])) for i in range(N)]
-    c = h2s(b"shuffle c", base_u + b"".join(Ch[1:]) + pk + T1 + T2 + T3 + T4A + T4B + b"".join(Th))
+    c = h2s(b"shuffle-c", base_u + b"".join(Ch[1:]) + pk + T1 + T2 + T3 + T4A + T4B + b"".join(Th))
     # 7. responses
     rbar = sum(r) % L
     v = [0] * (N + 1)
@@ -146,7 +146,7 @@ def check_shuffle(c_, rc, deck, out, pk, p):
     C, c = p["C"], p["c"]
     Ch = [H] + p["Ch"]
     base_u = c_ + ser(deck) + ser(out) + b"".join(C)
-    u = [h2s(b"shuffle u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
+    u = [h2s(b"shuffle-u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
     uprod = 1
     for x in u:
         uprod = uprod * x % L
@@ -161,7 +161,7 @@ def check_shuffle(c_, rc, deck, out, pk, p):
     T4A = sub(sub(msum(mul(p["sp"][i], out[i][0]) for i in range(N)), base(p["s4"])), mul(c, Ap))
     T4B = sub(sub(msum(mul(p["sp"][i], out[i][1]) for i in range(N)), mul(p["s4"], pk)), mul(c, Bp))
     Th = [sub(add(base(p["sh"][i]), mul(p["sp"][i], Ch[i])), mul(c, Ch[i + 1])) for i in range(N)]
-    return c == h2s(b"shuffle c", base_u + b"".join(Ch[1:]) + pk + T1 + T2 + T3 + T4A + T4B + b"".join(Th))
+    return c == h2s(b"shuffle-c", base_u + b"".join(Ch[1:]) + pk + T1 + T2 + T3 + T4A + T4B + b"".join(Th))
 
 
 # --- decryption shares -------------------------------------------------------
@@ -249,7 +249,7 @@ def shuffle_w(c_, rc, deck, pk, rng=random.SystemRandom()):
         r[j] = rand_scalar()
         C[j] = add(base(r[j]), Hs[i])
     base_u = c_ + ser_w(deck) + ser_w(out) + b"".join(C)
-    u = [h2s(b"shuffle u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
+    u = [h2s(b"shuffle-u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
     up = [u[psi[i]] for i in range(N)]
     rh = [rand_scalar() for _ in range(N)]
     Ch = [H]
@@ -272,7 +272,7 @@ def shuffle_w(c_, rc, deck, pk, rng=random.SystemRandom()):
     ]
     Th = [add(base(wh[i]), mul(wp[i], Ch[i])) for i in range(N)]
     c = h2s(
-        b"shuffle c",
+        b"shuffle-c",
         base_u + b"".join(Ch[1:]) + pk + T1 + T2 + T3
         + b"".join(T4A) + b"".join(T4B) + b"".join(Th),
     )
@@ -307,7 +307,7 @@ def check_shuffle_w(c_, rc, deck, out, pk, p):
     C, c = p["C"], p["c"]
     Ch = [H] + p["Ch"]
     base_u = c_ + ser_w(deck) + ser_w(out) + b"".join(C)
-    u = [h2s(b"shuffle u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
+    u = [h2s(b"shuffle-u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
     uprod = 1
     for x in u:
         uprod = uprod * x % L
@@ -327,7 +327,7 @@ def check_shuffle_w(c_, rc, deck, out, pk, p):
                            mul(p["s4"][d], pk)), mul(c, Bp)))
     Th = [sub(add(base(p["sh"][i]), mul(p["sp"][i], Ch[i])), mul(c, Ch[i + 1])) for i in range(N)]
     return c == h2s(
-        b"shuffle c",
+        b"shuffle-c",
         base_u + b"".join(Ch[1:]) + pk + T1 + T2 + T3
         + b"".join(T4A) + b"".join(T4B) + b"".join(Th),
     )

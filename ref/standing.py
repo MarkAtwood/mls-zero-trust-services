@@ -179,7 +179,7 @@ def prove_card_increment(c_, C, A, X, Yq, cards, values, k, yq, rho, H):
             T2[j] = sub(mul(z1[j], A), mul(cs[j], sub(X, cards[j])))
             T3[j] = sub(mul(z2[j], H),
                         mul(cs[j], sub(D, mul(scalar_of(values[j]), base(1)))))
-    c = h2s(b"card increment",
+    c = h2s(b"card-increment",
             c_ + C + Cp + A + X + Yq + b"".join(T1) + b"".join(T2) + b"".join(T3))
     cs[k] = (c - sum(cs[j] for j in range(m) if j != k)) % L
     z1[k] = (w1 + cs[k] * yq) % L
@@ -200,7 +200,7 @@ def check_card_increment(c_, C, Cp, A, X, Yq, cards, values, proof, H):
         T3.append(sub(mul(z2[j], H),
                       mul(cs[j], sub(D, mul(scalar_of(values[j]), base(1))))))
     return sum(cs) % L == h2s(
-        b"card increment",
+        b"card-increment",
         c_ + C + Cp + A + X + Yq + b"".join(T1) + b"".join(T2) + b"".join(T3),
     )
 
