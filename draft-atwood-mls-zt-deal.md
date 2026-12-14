@@ -775,4 +775,7 @@ profile.
 # Acknowledgments
 {:numbered="false"}
 
-TODO.
+The shuffle and the proofs it rests on are prior work, credited where
+each is introduced. This document states them as a profile of the
+public key run component of {{ZTCORE}}, whose rounds and checks it
+reuses rather than restates.

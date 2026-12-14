@@ -477,4 +477,6 @@ of its public key run component to this profile.
 # Acknowledgments
 {:numbered="false"}
 
-TODO.
+The constructions are credited where they are introduced. This
+document states them as a profile of the public key run component of
+{{ZTCORE}}.

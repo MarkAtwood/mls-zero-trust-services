@@ -47,10 +47,29 @@ secure sum arithmetic):
 
 ## Building
 
-    for d in draft-*.md; do kdrfc -3 -h "$d"; done
-    idnits draft-atwood-mls-zero-trust-services.txt
+    ./build.sh                 # all of them
+    ./build.sh draft-atwood-mls-zt-ballot   # or just one
+    idnits draft-atwood-mls-zero-trust-services-00.xml
 
-Expected idnits leftovers: no -00 in file names, a normative reference
-to draft-ietf-mls-extensions, companion drafts not on Datatracker,
-`/* */` in TLS structs, the xml2rfc RFC link format, and the non-ASCII
-letters in cited authors' names.
+Output is named with the `-00` suffix the submission tools expect; the
+markdown keeps the unversioned name, because the source is what gets
+edited and the version belongs to what is submitted. `VERSION=01
+./build.sh` for the next revision.
+
+The build is two steps because kramdown-rfc 1.7.43 emits the v2 RFCXML
+vocabulary (`<texttable>`, `<list>`, `<spanx>`) whatever `v: 3` in the
+front matter or `-3` on the command line says, so `xml2rfc --v2v3` does
+the upgrade afterwards. Check it with a minimal document containing a
+table if you suspect the toolchain has changed.
+
+Every draft now comes back from idnits with one warning and two
+comments, all three of them expected and none of them fixable here: the
+normative reference to draft-ietf-mls-extensions, which resolves when
+that draft publishes; the non-ASCII letters in cited authors' names,
+which are their names; and the `<?line?>` processing instructions
+kramdown-rfc emits for error reporting.
+
+Kramdown also warns about "no link definition for link ID" on
+subscripts written as `[k]` or `[t]` in prose. It falls back to literal
+text, so `cards[k].role` comes out intact; the warnings are noise, not
+corruption.

@@ -145,8 +145,8 @@ commit-reveal component fixes every participant's input before any is
 seen, and yields random output that no participant controls. The public
 key run component carries rounds of signed contributions that every
 member checks, for services built on public key cryptography. Companion
-documents specify services on these components, and {{ZT-STANDING}}
-specifies a third component for state that is not a run at all. Neither component
+documents specify services on these components, and one specifies a
+third component for state that is not a run at all. Neither component
 needs a change to MLS.
 
 --- middle
@@ -1293,4 +1293,12 @@ Why no one-round mode:
 # Acknowledgments
 {:numbered="false"}
 
-TODO.
+This work rests on the application component model of
+{{I-D.ietf-mls-extensions}}. Without a place for a service to keep
+state that every member checks as part of processing a Commit, none of
+what is specified here would have anywhere to live.
+
+None of the cryptography is this document's. Each construction is
+credited where it is used, and the work here is mostly a matter of
+choosing which existing result to reach for and binding it to MLS
+group state so that the binding is checked rather than assumed.

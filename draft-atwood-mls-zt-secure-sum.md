@@ -283,4 +283,7 @@ profile.
 # Acknowledgments
 {:numbered="false"}
 
-TODO.
+The construction is credited where it is introduced. This document
+owes its shape to the public key run component of {{ZTCORE}}, which
+carries the rounds, the ordering and the checks so that a profile has
+only to say what a body contains and how the result is computed.

@@ -444,4 +444,8 @@ this document.
 # Acknowledgments
 {:numbered="false"}
 
-TODO.
+Neither protocol specified here is this document's. The Open Vote
+Network {{OVNET}}, the anonymous veto network {{AVNET}} and the
+self-tallying property they rest on {{KY02}} are all prior work. This
+document only states them as profiles of the public key run component
+of {{ZTCORE}}.

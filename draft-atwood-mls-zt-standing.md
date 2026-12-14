@@ -249,7 +249,7 @@ enum {
 
 struct {
     IncrementSet allowed;
-    Amount card_values<V>;   /* empty if {{card}} is not used */
+    Amount card_values<V>;   /* empty without card increments */
     OnDeparture on_departure;
 } StandingCreate;
 
@@ -686,4 +686,7 @@ private-use range (0x8000 to 0xFFFF) of that registry.
 # Acknowledgments
 {:numbered="false"}
 
-TODO.
+This document is a component rather than a profile, and {{ZTCORE}}
+explains in its design rationale why that distinction exists; the
+reasoning there is what this document is built to fit. The proofs it
+carries are prior work, credited where each is introduced.

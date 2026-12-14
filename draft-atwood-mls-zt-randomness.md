@@ -170,4 +170,7 @@ This document has no IANA actions.
 # Acknowledgments
 {:numbered="false"}
 
-TODO.
+The commit-reveal construction is not this document's; it is credited
+in {{ZTCORE}}, which also provides the component these services run
+on, and which carries the abort bias and what to do about it so that
+this document does not have to.
