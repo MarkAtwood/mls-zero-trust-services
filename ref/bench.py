@@ -250,7 +250,7 @@ def bench_card(m):
     cards = [d.card(RC, j) for j in range(m)]
     values = [j % 2 for j in range(m)]
     H = st.gen_h(GID, b"points")
-    cc = st.card_ctx(GID, b"points", q, RID, 0)
+    cc = st.card_ctx(GID, b"points", q, RID, 7, 0)
     C = st.add_public(st.start(), 2)
     rho = st.rand_scalar()
     args = (cc, C, A, X, keys[q][1], cards, values, k, keys[q][0], rho, H)

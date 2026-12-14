@@ -119,16 +119,31 @@ def open_value(C, v, r, H):
     return C == commit(v, r, H)
 
 
-def bound(public_total, secret_updates, allowed):
+def bound(public_total, set_updates, allowed, card_updates=0, card_values=()):
     """What the value must lie within, with no range proof anywhere.
 
-    The commitment starts at zero, every secret increment is a member of
-    allowed, and the number of them is public, so the total is bounded by
-    induction. This is why the component needs no range proof and no proof
-    of non-negativity.
+    The commitment starts at zero, every secret increment is a member of a
+    declared set, and how many came from each set is public, so the total
+    is bounded by induction. This is why the component needs no range proof
+    and no proof of non-negativity.
+
+    The two kinds of secret increment are counted apart because they draw
+    from different sets. A value raised both by set increments from allowed
+    and by card increments from card_values has a bound that neither set
+    gives alone: one term over one set is too tight at one end and too
+    loose at the other, and too tight is unsound, because an honest reveal
+    of a value outside it is rejected. In the component's state
+    card_updates is the length of used and set_updates is secret_updates
+    minus that length.
+
+    A count of zero contributes nothing and its set is never consulted, so
+    a value that takes no cards needs no card_values.
     """
-    lo = public_total + secret_updates * min(allowed)
-    hi = public_total + secret_updates * max(allowed)
+    lo = public_total + set_updates * min(allowed)
+    hi = public_total + set_updates * max(allowed)
+    if card_updates:
+        lo += card_updates * min(card_values)
+        hi += card_updates * max(card_values)
     return lo, hi
 
 
@@ -205,8 +220,14 @@ def check_card_increment(c_, C, Cp, A, X, Yq, cards, values, proof, H):
     )
 
 
-def card_ctx(group_id, label, owner, run_id, position):
+def card_ctx(group_id, label, owner, run_id, opened, position):
     """Binds the proof to one value and one dealt position, so that a proof
-    for one does not verify for another."""
+    for one does not verify for another.
+
+    opened is the epoch the named deal run was opened in. A run_id may be
+    reused once its run has ended, so the id alone names a position in
+    every run that ever bore it; ZTDEAL binds its own derivations to the
+    same epoch for the same reason.
+    """
     return (_vec(group_id) + _vec(label) + u32(owner)
-            + _vec(run_id) + u32(position))
+            + _vec(run_id) + u64(opened) + u32(position))

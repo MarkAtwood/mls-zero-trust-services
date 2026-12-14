@@ -2569,6 +2569,7 @@ struct {
 
 struct {
     opaque run_id<V>;        /* a shuffle and deal run */
+    uint64 opened;           /* that run's open epoch */
     uint32 position;
 } CardUse;
 
@@ -2590,6 +2591,8 @@ struct {
     Amount card_values<V>; /* what each card is worth */
     CardUse used<V>;       /* the positions already claimed */
     OnDeparture on_departure;
+    uint8 revealed;        /* 0, or 1 once a reveal has applied */
+    Amount revealed_value; /* the value, exactly, once revealed */
     uint8 settled;         /* 0, or 1 once settle has applied */
     uint64 epoch;          /* epoch of the last change */
 } StandingValue;
@@ -2626,9 +2629,19 @@ under {{departure}} and creates again.
 settled is 0 for a value that is still live and 1 once {{settle}} has
 applied. A member rejects every operation on a value whose settled is 1.
 
+revealed is 0 until a {{reveal}} applies and 1 afterwards, and
+revealed_value is what that reveal disclosed, kept current by every
+public_increment that follows it. A revealed value is therefore known
+exactly, to every member and to every member that joins later, and a
+member rejects a secret_increment or a card_increment on one: the owner
+has disclosed the value, and letting it raise the value in secret again
+would make revealed_value a claim about the past rather than a fact about
+the present. Both fields are zero while revealed is 0.
+
 card_values is empty unless the value takes increments bound to a dealt
-card ({{card}}), and used lists the positions those increments came from.
-Both are in the clear.
+card ({{card}}), and used lists the positions those increments came from,
+each with the open epoch of the run it was dealt in, because a run_id may
+be reused once its run has ended. Both are in the clear.
 
 ## Notation
 
@@ -2751,21 +2764,35 @@ whose sender is not a member of the group, whose epoch is not the epoch
 in which the Commit carrying it is sent, or whose signature does not
 verify with the sender's LeafNode signature key in that epoch.
 
-For create, prior is the identity. For reveal and settle, next equals
-prior. A member
-rejects a proposal whose prior is not the value's current commitment,
-which is what keeps a proposal from being applied twice: once it has been
-applied, the commitment it names is gone.
+For create, prior and next are both the identity, which is what a create
+leaves. For reveal and settle, next equals prior. A member rejects a
+proposal whose prior is not the value's current commitment, which is what
+keeps a proposal from being applied twice: once it has been applied, the
+commitment it names is gone.
+
+Updates in one Commit apply in order, each to the state the earlier ones
+left, as they do in {{building-blocks}}. The prior chain depends on it:
+two increments to one value may ride the same Commit, and the second
+names the commitment the first left.
+
+Every check in this component reads the group as it stands in the epoch
+the Commit carrying the update is sent in, before that Commit is applied.
+That is the epoch the signature covers, and it is the epoch in which a
+member of the group, a LeafNode and a credential are read. A Commit that
+removes a member therefore does not make a settle valid in that same
+Commit, because leaf owner is not yet blank when the settle is checked;
+the first Commit after the removal can carry one.
 
 ### create
 
 Creates a value at zero. commitment is the identity Element, which
 commits to zero with a zero randomiser, so every member can check the
 starting point without being told anything. public_total is zero,
-secret_updates is zero, used is empty, settled is zero, card_values is as
-the create gives it, owner_credential is the credential in the LeafNode at
-leaf owner in that epoch, and epoch is the epoch of the Commit that
-applies it. Because
+secret_updates is zero, used is empty, revealed, revealed_value and
+settled are zero, card_values is as the create gives it, and
+owner_credential is the credential in the LeafNode at leaf owner in the
+epoch the create is checked in. epoch is the epoch of the Commit that
+applies it, which is the next one. Because
 {{card}} requires card_values to match the deck size of the run a card
 comes from, a value takes cards from runs of one deck size only.
 
@@ -2785,22 +2812,30 @@ Applies on_departure to a value whose owner has gone, and is the only
 operation that may be sent by a member that is not the owner and changes
 a value the group cannot read.
 
-A member rejects a settle unless leaf owner is blank in the current epoch,
-or the credential in the LeafNode at leaf owner is not byte-identical to
-owner_credential. Either way the member that created the value no longer
-holds its leaf, so no further operation on the value could be authentic.
+A member rejects a settle unless leaf owner is blank in the current
+epoch, or is past the end of the ratchet tree, or the credential in the
+LeafNode at leaf owner is not byte-identical to owner_credential. In
+every case the member that created the value no longer holds its leaf, so
+no further operation on the value could be authentic.
 
 On accepting it, a member sets settled to 1 and then, by on_departure:
 
 forfeit:
-: The value is the bottom of its bound, public_total + secret_updates *
-  min(allowed), which every member computes from state it already has.
-  The commitment is left as it is; it cannot be opened to the settled
-  value, and nothing afterwards needs it to be.
+: The value is the bottom of its bound as {{bound}} gives it, which every
+  member computes from state it already has. The commitment is left as it
+  is; it cannot be opened to the settled value, and nothing afterwards
+  needs it to be.
 
 retain:
 : Nothing else changes. The commitment stays as it is, unopened, and the
   application decides what the group does without the value.
+
+Neither applies to a value whose revealed is 1. Such a value is already
+known exactly, so a member sets settled to 1 and changes nothing else,
+whatever on_departure says. Forfeiting it would replace a disclosed
+value, proven against its commitment, with the bottom of a bound that is
+a weaker statement about the same quantity; the bound exists to say
+something about a value nobody can read, and this one has been read.
 
 Any member may send a settle, and the sender signs it as it signs any
 other operation. Nothing is secret in it and nothing is chosen by the
@@ -2820,11 +2855,15 @@ Adds a public amount. Every member computes the new commitment:
 C' = C + d * G
 ~~~
 
-for the Amount d, and adds d to public_total. A member rejects a
-public_increment that would take the magnitude of public_total to 2^63
-or more, so that the bound of {{bound}} stays computable. There is no
-proof, and the owner takes no part: the commitment is homomorphic, so a
-value can be paid into by a member that cannot read it.
+for the Amount d, and adds d to public_total. If revealed is 1 the member
+adds d to revealed_value as well, which it can because both are in the
+clear. A member rejects a public_increment that would take the magnitude
+of public_total, or of revealed_value, to 2^63 or more, so that the bound
+of {{bound}} stays computable.
+
+There is no proof, and the owner takes no part: the commitment is
+homomorphic, so a value can be paid into by a member that cannot read it,
+and by one that can.
 
 Any member may send a public_increment. Whether the amount is the one the
 application's rules call for is the application's question, not this
@@ -2834,7 +2873,8 @@ component's, and {{authority}} says why that division is the right one.
 
 Raises the value by an amount the owner does not disclose, and proves
 that the amount is one of the entries in allowed. Only the owner may send
-one; a member rejects a secret_increment whose sender is not the owner.
+one; a member rejects a secret_increment whose sender is not the owner,
+or whose value has revealed set to 1.
 
 Writing D for C' - C and a for the number of entries in allowed, the
 owner knows an index t and a randomiser rho with
@@ -2880,7 +2920,8 @@ secret_updates.
 
 Raises the value by what a dealt card is worth, and proves that it is that
 card's worth, without saying which card it is. Only the owner may send
-one; a member rejects a card_increment whose sender is not the owner.
+one; a member rejects a card_increment whose sender is not the owner, or
+whose value has revealed set to 1.
 
 {{bound}} bounds a secret increment but does not tie it to anything.
 Settlers of Catan declares the set {0, 1} and buys a development card from
@@ -2942,29 +2983,38 @@ Here ctx is the card proof context:
 
 ~~~
 ctx = group_id || label || uint32(owner) ||
-      run_id || uint32(position)
+      run_id || uint64(opened) || uint32(position)
 ~~~
 
-with group_id, label and run_id each encoded as `opaque<V>`.
+with group_id, label and run_id each encoded as `opaque<V>`, and opened
+the epoch the named run was opened in, which the component reads from
+that run's PkRunState rather than from the proposal. {{deal}} binds its
+own derivations to the same epoch for the same reason: a run_id may be
+reused once its run has ended, and without the epoch a context here would
+be the context of every run that ever bore the id.
 
 Check:
 
 1. card_values is not empty, and its length is the deck size of the named
    run, which a member takes from that run's DealParameters.
 2. The lengths of c, z1 and z2 all equal that deck size.
-3. The named run exists, is a run of profile 3, dealt position to_one to
-   the value's owner, and has closed that deal round.
+3. The named run is in the PkRunList, is a run of profile 3, dealt
+   position to_one to the value's owner, and has closed that deal round.
+   A run that has ended is not in the list, and its state is gone with
+   it, so a card is claimed while the run that dealt it is still open.
 4. Yq is the run key the owner published in round 0 of that run, and A, B
    and the published shares are the ones that run's state holds.
-5. The pair of run_id and position is not already in used.
+5. The triple of run_id, that run's opened and position is not already
+   in used.
 6. With T1_k, T2_k and T3_k recomputed from c_k, z1_k and z2_k by the
    three equations above, the sum of all c_k equals
    HashToScalar("card-increment", ctx || C || C' || A || X || Yq || Tcat).
 
 A member that accepts it sets the commitment to C', adds one to
-secret_updates, and appends the run and position to used. The bound of
-{{bound}} applies with allowed read as the set of distinct values in
-card_values.
+secret_updates, and appends the run, its opened and the position to used.
+{{bound}} says what a card increment does to the bound: used is how many
+of a value's secret increments came from a card, and card_values is the
+set they came from.
 
 Check 5 is this component's business rather than the application's, by the
 rule of {{authority}}: a position is public, so a member can see a second
@@ -2972,7 +3022,7 @@ claim on it, but the component can also decide it without knowing a single
 rule of the game, and a double claim is not a thing to leave to an
 application's diligence.
 
-### reveal
+### reveal {#reveal}
 
 Discloses the value and its randomiser. A member checks that
 
@@ -2981,9 +3031,22 @@ commitment = value * G + randomiser * H
 ~~~
 
 and that value lies within the bound of {{bound}}. Only the owner may
-send a reveal; a member rejects one whose sender is not the owner. A
-revealed value stays in the list, so that a later reader can check it
-against the changes recorded against it.
+send a reveal; a member rejects one whose sender is not the owner, and
+rejects a reveal of a value whose revealed is already 1.
+
+A member that accepts it sets revealed to 1 and revealed_value to value.
+The commitment is left as it is, so next equals prior. Recording the
+value is what makes a reveal something the component's state holds rather
+than something only the Commit that carried it says: a member that joins
+afterwards is sent the group's state and not its history, and without the
+record it could not tell a revealed value from a secret one. {{settle}}
+is where that matters most.
+
+A revealed value stays in the list, so that a later reader can check it
+against the changes recorded against it, and public_increment keeps
+revealed_value current. A secret_increment and a card_increment are
+rejected from here on, so revealed_value is the value for as long as the
+value exists.
 
 This operation is named for what it does to the value and not for what it
 does to a commitment, so that `open` means one thing in all three
@@ -2997,21 +3060,52 @@ A value created by create and changed only by the operations above
 satisfies
 
 ~~~
-public_total + secret_updates * min(allowed)
+public_total + set_updates  * min(allowed)
+             + card_updates * min(card_values)
     <= value <=
-public_total + secret_updates * max(allowed)
+public_total + set_updates  * max(allowed)
+             + card_updates * max(card_values)
 ~~~
 
-by induction on the updates: the value starts at zero, each
-public_increment moves both the value and public_total by the same
-amount, and each secret_increment moves the value by a member of allowed
-and secret_updates by one.
+where card_updates is the number of entries in used and set_updates is
+secret_updates minus card_updates. Both operations that raise a value in
+secret add one to secret_updates, and only a card_increment appends to
+used, so the two counts partition them. A term whose count is zero
+contributes nothing and its min and max are not taken, which is what
+makes the bound well defined for a value whose card_values is empty.
+
+The two terms are needed because a value may take both kinds of secret
+increment, and most values that take cards do: allowed is non-empty in
+every create, and a create that declares card_values declares allowed as
+well. One term over one set would be wrong in both directions. Settlers
+of Catan declaring allowed as {0, 1} over a deck worth up to 2 would have
+an upper bound of one point per increment, which a player that drew two
+cards worth 2 exceeds honestly, and a reveal of that player's true value
+would be rejected by every member.
+
+The bound follows by induction on the updates: the value starts at zero;
+each public_increment moves the value and public_total by the same
+amount; each secret_increment moves the value by a member of allowed and
+set_updates by one; and each card_increment moves it by a member of
+card_values, which {{card}} proves, and card_updates by one.
+
+A value whose revealed is 1 is not bounded but known: revealed_value is
+its value, and {{reveal}} keeps it so.
 
 Every term on the left and the right is in the component's state, so
 every member can compute the bound of a value it cannot read. This is why
 this component has no range proof and no proof of non-negativity: an
 application that needs the value to stay in a range declares an allowed
 set and a count of updates that put it there.
+
+The comparison is between integers and not between Amounts. An Amount
+holds a magnitude below 2^63, but the terms themselves are not so
+limited: secret_updates is a uint32, so a product here reaches 2^95, and
+two increments at the top of the Amount range already pass what a signed
+64-bit integer holds. A member MUST compute the bound in arithmetic wide
+enough not to wrap. Comparing a revealed value against a bound no Amount
+can reach is not an error; it is the ordinary case for a value whose
+allowed set is wide.
 
 ## Secret Contributions to a Public Total {#standing-sum}
 
@@ -3028,7 +3122,9 @@ This works only because H depends on the label and not on the owner.
 ## Members That Leave {#departure}
 
 A value belongs to a member, and only that member can reveal it. A member
-that leaves the group without revealing leaves a value nobody can read.
+that leaves the group without revealing leaves a value nobody can read. A
+member that reveals first leaves nothing in doubt, which is why
+{{settle}} does nothing to a revealed value but mark it settled.
 
 on_departure says what the group does then, and it is declared at create
 so that it cannot be argued about afterwards. {{settle}} is the operation
@@ -3552,6 +3648,33 @@ commitment exactly where it was, and only the signed epoch keeps it from
 being sent again. The proof context binds the owner and the label, so a
 proof made for one value does not verify for another, and a member
 cannot reuse another member's proof.
+
+**Why a reveal is recorded and not just sent.** A component reads the
+group's state, and a member that joins is sent that state and not the
+Commits that built it. A reveal that only changed the commitment would
+change nothing at all, since it leaves the commitment alone: the value
+would look secret to everyone who arrived afterwards. The cost of
+recording it is one flag and one Amount, and what it buys is that
+{{settle}} cannot forfeit a value the owner has already proven.
+Forfeiting replaces a value with the bottom of its bound, which is a
+weaker statement about the same quantity, and there is no reading of
+on_departure under which the group wants the weaker one.
+
+**Why a reveal ends the secret increments.** Once revealed_value is in
+the state, something has to keep it true. A public_increment can, because
+every member sees the amount and adds it. A secret increment cannot, and
+allowing one would leave revealed_value a claim about an epoch that has
+passed, which is worse than not recording it: a reader would have a
+number that looks current and is not. An owner that wants to raise a
+value in secret again creates another value.
+
+**Why used carries the run's open epoch.** A run_id may be reused once
+its run has ended, which is why RunCtx and every proof context of
+{{deal}} carry the epoch the run opened in. The same argument reaches
+this component, which names a run from outside it: without the epoch, a
+position claimed in an ended run would block the same position in the run
+that next bore the id, and the proof context of the one would be the
+proof context of the other.
 
 **What a secret increment does not do.** It proves that the increment is a
 member of a declared set, and nothing more. It does not prove that the

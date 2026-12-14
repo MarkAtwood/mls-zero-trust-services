@@ -161,6 +161,48 @@ class TheBound(unittest.TestCase):
         self.assertEqual((lo, hi), (3, 9))
         self.assertTrue(st.open_value(C, total, rand, H))
 
+    def test_a_value_raised_both_ways_is_bounded_by_both_sets(self):
+        # Settlers of Catan: a set of {0, 1} for what a player awards itself
+        # and a deck worth up to 2 for what it drew. One term over one set
+        # is unsound, not merely loose. Three set increments and two card
+        # increments reach 3 * 1 + 2 * 2 = 7, which a single term over
+        # allowed caps at 5, so an honest reveal of 7 would be rejected.
+        allowed = [0, 1]
+        cards = [0, 0, 0, 1, 2]
+        lo, hi = st.bound(0, 3, allowed, card_updates=2, card_values=cards)
+        self.assertEqual((lo, hi), (0, 7))
+        self.assertLess(st.bound(0, 5, allowed)[1], 7)
+        # And too loose the other way, had the single term been the deck's:
+        self.assertGreater(st.bound(0, 5, cards)[1], 7)
+
+    def test_the_two_counts_partition_the_secret_increments(self):
+        # card_updates is the length of used and set_updates is what is left
+        # of secret_updates, so every secret increment is counted once.
+        secret_updates, used = 5, 2
+        lo, hi = st.bound(
+            4, secret_updates - used, [0, 1],
+            card_updates=used, card_values=[0, 1, 2],
+        )
+        self.assertEqual((lo, hi), (4, 4 + 3 * 1 + 2 * 2))
+
+    def test_a_value_that_takes_no_cards_needs_no_card_values(self):
+        # The card term drops out at a count of zero, so min and max are
+        # never taken over the empty set a cardless value declares.
+        self.assertEqual(st.bound(2, 3, [0, 1]), (2, 5))
+        self.assertEqual(
+            st.bound(2, 3, [0, 1], card_updates=0, card_values=[]), (2, 5)
+        )
+
+    def test_the_bound_is_computed_in_wide_arithmetic(self):
+        # An Amount holds a magnitude below 2**63, but the terms are not so
+        # limited. The comparison is between integers: two increments at the
+        # top of that range pass what a signed 64-bit integer holds, three
+        # pass an unsigned one, and a uint32 of them reaches 2**95.
+        big = 2**63 - 1
+        self.assertGreater(st.bound(0, 2, [0, big])[1], 2**63 - 1)
+        self.assertGreater(st.bound(0, 3, [0, big])[1], 2**64 - 1)
+        self.assertGreater(st.bound(0, 2**32 - 1, [0, big])[1], 2**94)
+
     def test_the_bound_is_what_a_forfeit_pays(self):
         # A player that leaves without opening is settled at the bottom of
         # its bound, which is a number every member can compute.
@@ -243,6 +285,7 @@ class IncrementBoundToTheCard(unittest.TestCase):
     DECK = 6
     VALUES = [0, 1, 0, 0, 1, 0]
     RID = b"run-deal"
+    OPENED = 7  # the epoch the deal run opened in
 
     def setUp(self):
         rc = d.run_ctx(GID, self.RID, OPENED)
@@ -274,7 +317,9 @@ class IncrementBoundToTheCard(unittest.TestCase):
         self.Yq = keys[self.q][1]
         self.yq = keys[self.q][0]
         self.H = st.gen_h(GID, b"victory_points")
-        self.ctx = st.card_ctx(GID, b"victory_points", self.q, self.RID, 0)
+        self.ctx = st.card_ctx(
+            GID, b"victory_points", self.q, self.RID, self.OPENED, 0
+        )
         self.C = st.add_public(st.start(), 2)
 
     def prove(self, claim, values=None, rho=None):
@@ -354,12 +399,26 @@ class IncrementBoundToTheCard(unittest.TestCase):
 
     def test_the_proof_does_not_move_to_another_value(self):
         Cp, proof = self.prove(self.k)
-        other_ctx = st.card_ctx(GID, b"money", self.q, self.RID, 0)
+        other_ctx = st.card_ctx(
+            GID, b"money", self.q, self.RID, self.OPENED, 0
+        )
         self.assertFalse(self.check(Cp, proof, ctx=other_ctx))
 
     def test_the_proof_does_not_move_to_another_dealt_position_index(self):
         Cp, proof = self.prove(self.k)
-        other_ctx = st.card_ctx(GID, b"victory_points", self.q, self.RID, 1)
+        other_ctx = st.card_ctx(
+            GID, b"victory_points", self.q, self.RID, self.OPENED, 1
+        )
+        self.assertFalse(self.check(Cp, proof, ctx=other_ctx))
+
+    def test_the_proof_does_not_move_to_a_run_that_reused_the_id(self):
+        # A run_id is free again once its run ends, so the id alone names a
+        # position in every run that ever bore it. The open epoch is what
+        # separates them, here and in the deal the card came from.
+        Cp, proof = self.prove(self.k)
+        other_ctx = st.card_ctx(
+            GID, b"victory_points", self.q, self.RID, self.OPENED + 1, 0
+        )
         self.assertFalse(self.check(Cp, proof, ctx=other_ctx))
 
     def test_the_proof_says_nothing_about_which_card_it_was(self):
