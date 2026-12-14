@@ -814,17 +814,39 @@ Ns-byte encoding of an integer mod q; for the NIST groups an Element is
 the compressed form of {{SEC1}}. Decoding rejects any octet string that
 is not a valid encoding, and in the NIST groups it rejects the identity.
 
-HashToElement is `hash_to_curve` of {{RFC9380}}, with the suite ID that
-document gives for the curve. HashToScalar is its `hash_to_field` with
-m = 1 and the target field taken as the integers modulo the group order
-q, not the curve's base field; a scalar reduced modulo the base field
-would be biased as a scalar and wrong for every proof here. Both use the
-`expand_message` variant the suite ID names, and that hash is fixed with
-the curve rather than taken from the cipher suite: XMD with SHA-512 for
-ristretto255, XOF with SHAKE256 for decaf448, and XMD with the cipher
-suite's own hash for the NIST curves, where the two coincide. A group on
-cipher suite 0x0001 or 0x0003 therefore hashes to the group with
-SHA-512 while its cipher suite hash is SHA-256.
+HashToScalar is `hash_to_field` of {{RFC9380}} with m = 1 and the target
+field taken as the integers modulo the group order q, not the curve's
+base field; a scalar reduced modulo the base field would be biased as a
+scalar and wrong for every proof here.
+
+HashToElement is `hash_to_curve` of {{RFC9380}} for the three NIST
+groups, which are hash-to-curve suites of that document and carry its
+suite IDs. ristretto255 and decaf448 are not suites and have no suite
+ID. For those two it is `hash_to_ristretto255` (Appendix B of
+{{RFC9380}}) and `hash_to_decaf448` (Appendix C), each of which expands
+the message to a length the appendix fixes and then applies the group's
+own one-way map: 64 bytes for ristretto255 and 112 for decaf448. An
+implementation that expands to the wrong length hashes to the right
+group and agrees with nobody.
+
+Where this document needs an identifier for a group it uses the one
+{{RFC9380}} requires when an identifier is needed, which for the two
+groups without a suite ID is constructed as its Section 8.10 describes:
+
+| Prime-order group | Identifier |
+|---|---|
+| ristretto255 | ristretto255_XMD:SHA-512_R255MAP_RO_ |
+| decaf448 | decaf448_XOF:SHAKE256_D448MAP_RO_ |
+| NIST P-256 | P256_XMD:SHA-256_SSWU_RO_ |
+| NIST P-384 | P384_XMD:SHA-384_SSWU_RO_ |
+| NIST P-521 | P521_XMD:SHA-512_SSWU_RO_ |
+
+The `expand_message` variant is the one the identifier names, and that
+hash is fixed with the curve rather than taken from the cipher suite:
+XMD with SHA-512 for ristretto255, XOF with SHAKE256 for decaf448, and
+XMD with the cipher suite's own hash for the NIST curves, where the two
+coincide. A group on cipher suite 0x0001 or 0x0003 therefore hashes to
+the group with SHA-512 while its cipher suite hash is SHA-256.
 
 Each use takes its own domain separation tag:
 
@@ -833,8 +855,8 @@ DST = "MLS-ZT-v1-" || Label || "-with-" || SuiteID
 ~~~
 
 where Label is the ASCII label given where the value is derived, such as
-"deal-card" or "ballot-bit", and SuiteID is the suite ID {{RFC9380}}
-gives for the curve. The tag is a fixed ASCII string. It carries no
+"deal-card" or "ballot-bit", and SuiteID is the group's identifier from
+the table above. The tag is a fixed ASCII string. It carries no
 group_id, no run_id and nothing else a member chooses, so it cannot
 exceed the 255 bytes `expand_message` allows and never reaches the
 oversize-tag rule of {{Section 5.3.3 of RFC9380}}. What separates one

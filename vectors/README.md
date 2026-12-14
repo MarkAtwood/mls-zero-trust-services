@@ -9,10 +9,13 @@ RunCommitmentTBS, PkSignedTBS and PkSealInput, as the core draft gives
 them. RunCtx and ProofContext bind it too, so the proofs in
 `ballot.json` and `deal.json` are fresh even against a reused `run_id`.
 
-Hashing to the group is `hash_to_curve` and `hash_to_field` of RFC 9380
-under a fixed domain separation tag per use,
-`MLS-ZT-v1-<label>-with-<suite ID>`, not a bare SHA-512 of a label and a
-message; the key and nonce derivations are ExpandWithLabel.
+Hashing to the group follows RFC 9380 under a fixed domain separation
+tag per use, `MLS-ZT-v1-<label>-with-<identifier>`, not a bare SHA-512 of
+a label and a message. These vectors are all ristretto255, which is not a
+hash-to-curve suite: elements come from `hash_to_ristretto255` (RFC 9380
+Appendix B, 64 bytes of `expand_message_xmd` through the one-way map) and
+scalars from `hash_to_field` with the group order as the modulus. The key
+and nonce derivations are ExpandWithLabel.
 
 | File | Covers |
 |------|--------|

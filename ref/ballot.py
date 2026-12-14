@@ -85,9 +85,12 @@ def dst(label):
 def expand_message_xmd(msg, tag, length):
     """RFC 9380 section 5.3.1, XMD with SHA-512, which is what the
     ristretto255 suite ID names."""
-    assert len(tag) <= 255
     b_in, s_in = 64, 128
     ell = -(-length // b_in)
+    # RFC 9380 section 5.3.1 step 2. Unreachable from this document, whose
+    # only lengths are 48 and 64 under a fixed tag, but the function is
+    # named for the RFC's and a later caller should not have to find out.
+    assert ell <= 255 and length <= 65535 and len(tag) <= 255
     tag_prime = tag + bytes([len(tag)])
     b_0 = hashlib.sha512(
         bytes(s_in) + msg + length.to_bytes(2, "big") + b"\x00" + tag_prime
