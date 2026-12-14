@@ -382,6 +382,14 @@ the service lists the component ID in its LeafNode.
 
 ## Who May Change a Service's State {#sender}
 
+Two names for a leaf index appear in these components, and they mean
+different things. A field named leaf_index names a participant of a run:
+whose slot a body fills, who committed, who is accused. A field named
+sender names the member that signed the operation and sent the proposal
+carrying it, which is not a slot and need not be a participant at all. An
+open, an abort, a settle and every StandingUpdate take a sender; a
+commitment, a reveal, a body and a complaint take a leaf_index.
+
 A component is handed the update field of an AppDataUpdate proposal and
 not the sender of the proposal that carried it. Everything these three
 components accept is therefore signed, and the signature is what says who
@@ -570,10 +578,11 @@ An open and an abort are signed by the member that sends them:
 ~~~ tls-presentation
 struct {
     opaque group_id<V>;
-    uint64 epoch;            /* the epoch the proposal is sent in */
     opaque run_id<V>;
+    uint64 epoch;            /* the epoch the proposal is sent in,
+                                not the run's opened */
     uint32 sender;           /* leaf index of the signer */
-    uint8 operation;         /* its own component's number */
+    uint8 operation;         /* numbered by the signing component */
     opaque data<V>;
 } RunSenderTBS;
 
@@ -1038,10 +1047,12 @@ struct {
 ~~~
 
 The data field of the component's entry in the app_data_dictionary is a
-PkRunList. RunExtension is the structure the commit-reveal component
-defines ({{commit-reveal}}); both components use it. The participants
-vector is sorted by leaf_index, with no duplicates. The last entry in
-rounds is the current round.
+PkRunList. RunExtension and RunAbort are structures the commit-reveal
+component defines ({{commit-reveal}}); both components use them. An abort
+is the same act in both, so it is the same structure, carrying a
+signature that differs only in the ComponentID its label names. The
+participants vector is sorted by leaf_index, with no duplicates. The last
+entry in rounds is the current round.
 
 A round is closed when at least quorum of its slots have a non-empty
 body. The profile sets quorum when the round is appended ({{quorum}}).
@@ -1145,12 +1156,6 @@ struct {
 } PkOpen;
 
 struct {
-    uint32 sender;           /* leaf index of the member aborting */
-    opaque time_proof<V>;
-    opaque signature<V>;
-} PkAbort;
-
-struct {
     uint32 leaf_index;
     opaque data<V>;          /* body, or commitment */
     opaque signature<V>;
@@ -1178,26 +1183,26 @@ struct {
         case commit:     PkSigned commitments<V>;
         case reveal:     PkReveal reveals<V>;
         case complain:   PkComplaint complaint;
-        case abort:      PkAbort abort;
+        case abort:      RunAbort abort;
     };
 } PkUpdate;
 ~~~
 
 An open and an abort are signed as in {{commit-reveal}}, with
 RunSenderTBS, this component's ComponentID and the label "run sender".
-RunSenderTBS is shared between the two components, so its operation field
-is a bare uint8: here it is the PkOperation, 1 for an open and 6 for an
-abort, where in {{commit-reveal}} it is the RunOperation, 1 and 4. The
-two components never share a signature, because the ComponentID in the
-label differs, but the field is numbered by whichever defines the
-operation. For an open, data is the
-TLS serialization of the fields of the PkOpen between sender and
-signature: profile, context, participants, parameters, deadline and
-extensions. For an abort, it is the time_proof. A member rejects either
-operation if sender is not a member of the group in the epoch the Commit
-carrying it is sent, or if the signature does not verify with that
-member's LeafNode signature key in that epoch. {{sender}} says what rests
-on it.
+Because the structure is shared, its operation field is a bare uint8,
+numbered by the component that defines the operation: here the
+PkOperation, 1 for an open and 6 for an abort, where in {{commit-reveal}}
+it is the RunOperation, 1 and 4. The two components never confuse one
+signature for another, because the ComponentID in the label differs.
+
+For an open, data is the TLS serialization of the fields of the PkOpen
+between sender and signature: profile, context, participants, parameters,
+deadline and extensions. For an abort, it is the time_proof. A member
+rejects either operation if sender is not a member of the group in the
+epoch the Commit carrying it is sent, or if the signature does not verify
+with that member's LeafNode signature key in that epoch. {{sender}} says
+what rests on it.
 
 Signatures use SafeSignWithLabel with the component's ComponentID:
 
@@ -2576,8 +2581,8 @@ enum {
 
 struct {
     uint32 owner;          /* leaf index of the owning member */
-    Credential owner_credential; /* its credential at create */
     opaque label<V>;       /* what it counts */
+    Credential owner_credential;  /* the owner's, at create */
     Element commitment;
     Amount public_total;   /* the public increments, summed */
     uint32 secret_updates; /* how many secret increments applied */

@@ -1,10 +1,10 @@
 """Replay vectors/ through the reference implementation.
 
 These vectors came from emls-zero-trust, an implementation written against
-the drafts rather than from this code. Until this file existed nothing read
-them, so nothing checked that the draft, this reference and that
-implementation agree. Where they do agree, that is the strongest evidence
-available here that the specification says what it means.
+the drafts rather than from this code. Replaying them is what checks that
+the draft, this reference and that implementation agree; where they do
+agree, that is the strongest evidence available here that the
+specification says what it means.
 
 Run: python3 -I -m unittest discover -s ref
 """
@@ -241,16 +241,18 @@ class TestSecureSumVectors(unittest.TestCase):
 class TestDealVectors(unittest.TestCase):
     """Round 0 keys and all three shuffle proofs.
 
-    These shuffles are why ref/deal.py indexes the challenges u_j from 1,
-    as the draft's "every sum below runs over 1 to m" requires. It indexed
-    them from 0 until this replay existed: both ends of a self-consistent
-    round trip agree on either, so nothing here could tell the difference
-    and the vectors were the only witness.
+    These shuffles are what holds ref/deal.py to indexing the challenges
+    u_j from 1, as the draft's "every sum below runs over 1 to m"
+    requires. A self-consistent round trip agrees with itself whether it
+    indexes from 0 or from 1, so no test inside ref/ can tell the two
+    apart; a replay against vectors generated elsewhere is the only
+    witness there is.
 
-    The file predates the except-deal feature, which shows in its framing
-    rather than its cryptography: DealParameters is two bytes where the
-    draft's is three, and DealKey is 96 bytes where the draft's, with an
-    empty exclusion-key vector, is 97. The shuffle proofs are unaffected.
+    The deal encoded here carries no except-deal feature, which shows in
+    its framing rather than its cryptography: DealParameters is two bytes
+    where the draft's is three, and DealKey is 96 bytes where the draft's,
+    with an empty exclusion-key vector, is 97. The shuffle proofs are
+    unaffected.
     """
 
     def setUp(self):
@@ -261,7 +263,7 @@ class TestDealVectors(unittest.TestCase):
         self.rc = d.run_ctx(self.gid, self.rid, self.opened)
         self.m = struct.unpack(">H", bytes.fromhex(self.case["parameters"])[:2])[0]
 
-    def test_the_framing_shows_the_file_predates_except_deals(self):
+    def test_the_framing_carries_no_except_deal(self):
         self.assertEqual(len(bytes.fromhex(self.case["parameters"])), 2,
                          "draft DealParameters is uint16 + uint8 = 3 bytes")
         for hx in self.case["keys"]:
@@ -311,3 +313,98 @@ class TestDealVectors(unittest.TestCase):
                                 self.rc, deck, out, pk, proof),
                 f"shuffle proof, participant {v}")
             deck = out
+
+
+def signed(component_id, label, tbs):
+    """SafeSignWithLabel's signed content: the label, then what it covers.
+
+    ComponentOperationLabel wraps the component's own label, so two
+    components signing the same bytes never produce the same content.
+    """
+    operation = cr.vec(b"MLS Component") + struct.pack(">H", component_id) + cr.vec(label)
+    return cr.vec(b"MLS 1.0 " + operation) + cr.vec(tbs)
+
+
+class TestPkRunSigningVectors(unittest.TestCase):
+    """Every signed content of the public key run, rebuilt field by field.
+
+    Nothing else here checks a TLS encoding against another
+    implementation's. A run's signatures are where that matters most: a
+    field in the wrong place still signs and still verifies against
+    itself, so only a second encoder can tell. Each operation is rebuilt
+    from the case's own fields rather than from the bytes it is checked
+    against.
+    """
+
+    PK = 0xF0B2
+
+    def setUp(self):
+        self.cases = load("pk-run.json")
+
+    def sender_tbs(self, case, operation, data):
+        """RunSenderTBS: the group, the run, the epoch sent in, the sender."""
+        return (
+            cr.vec(bytes.fromhex(case["group_id"]))
+            + cr.vec(bytes.fromhex(case["run_id"]))
+            + struct.pack(">Q", case["sent_in"])
+            + struct.pack(">I", case["sender"])
+            + bytes([operation])
+            + cr.vec(data)
+        )
+
+    def signed_tbs(self, case, operation, data):
+        """PkSignedTBS: the run's own epoch and round, and the participant."""
+        return (
+            cr.vec(bytes.fromhex(case["group_id"]))
+            + cr.vec(bytes.fromhex(case["run_id"]))
+            + struct.pack(">Q", case["opened"])
+            + struct.pack(">I", case["round"])
+            + struct.pack(">I", case["leaf_index"])
+            + bytes([operation])
+            + cr.vec(data)
+        )
+
+    def test_the_open_is_signed_over_its_own_fields(self):
+        for case in self.cases:
+            with self.subTest(suite=case["cipher_suite"]):
+                participants = b"".join(
+                    struct.pack(">I", p) for p in case["open_participants"]
+                )
+                data = (
+                    struct.pack(">H", case["open_profile"])
+                    + cr.vec(bytes.fromhex(case["open_context"]))
+                    + cr.vec(participants)
+                    + cr.vec(b"")  # parameters: the sum takes none
+                    + struct.pack(">Q", case["open_deadline"])
+                    + cr.vec(b"")  # extensions
+                )
+                want = signed(self.PK, b"run sender", self.sender_tbs(case, 1, data))
+                self.assertEqual(case["open_signed_content"], want.hex())
+
+    def test_the_abort_is_signed_over_its_time_proof(self):
+        for case in self.cases:
+            with self.subTest(suite=case["cipher_suite"]):
+                tbs = self.sender_tbs(case, 6, b"")  # an empty time_proof
+                want = signed(self.PK, b"run sender", tbs)
+                self.assertEqual(case["abort_signed_content"], want.hex())
+
+    def test_a_participant_signs_its_body_commitment_and_complaint(self):
+        for case in self.cases:
+            for field, operation, data in (
+                ("contribute", 2, bytes.fromhex(case["body"])),
+                ("commit", 3, bytes.fromhex(case["commitment"])),
+                ("complain", 5, bytes.fromhex(case["complaint_data"])),
+            ):
+                with self.subTest(suite=case["cipher_suite"], operation=field):
+                    tbs = self.signed_tbs(case, operation, data)
+                    want = signed(self.PK, b"pk signed", tbs)
+                    self.assertEqual(case[field + "_signed_content"], want.hex())
+
+    def test_the_two_structures_do_not_collide(self):
+        """An open and a contribution never sign the same bytes, even with
+        matching fields: the label differs, so the content does."""
+        for case in self.cases:
+            with self.subTest(suite=case["cipher_suite"]):
+                self.assertNotEqual(
+                    case["open_signed_content"], case["contribute_signed_content"]
+                )

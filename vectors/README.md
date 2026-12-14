@@ -20,7 +20,7 @@ and nonce derivations are ExpandWithLabel.
 | File | Covers |
 |------|--------|
 | `commit-reveal.json` | Commitments, signed contents, run_seed and RunOutput for suites 1-3; uniform integers and a shuffle (the randomness services) |
-| `pk-run.json` | Sealed-round commitments and the signed contents of every operation that carries a signature: contribute, commit and complain, which a participant signs over PkSignedTBS, and open and abort, which their sender signs over RunSenderTBS; suites 1-3 |
+| `pk-run.json` | Sealed-round commitments and the signed contents of every operation that carries a signature: contribute, commit and complain, which a participant signs over PkSignedTBS, and open and abort, which their sender signs over RunSenderTBS. Carries the open's profile, context, participants and deadline so the content can be rebuilt rather than only compared; suites 1-3 |
 | `secure-sum.json` | A secure sum over three participants, suites 1-3: every round's bodies and the result |
 | `ballot.json` | Boardroom ballots (three options; yes/no) and anonymous vetoes (with and without an objection): keys, ballots or choices, and results |
 | `deal.json` | Shuffle and deal over three participants and five cards: keys, shuffles, one deal round, and the cards each participant reads |
@@ -38,7 +38,7 @@ as a note:
 | `ballot.json` | every key, bit and sum proof, both tallies, both veto results |
 | `secure-sum.json` | the totals against the result, and the declared inputs against both |
 | `deal.json` | the round 0 key proofs and all three shuffle proofs |
-| `pk-run.json` | nothing yet: it is signature material, which `ref/` does not cover |
+| `pk-run.json` | all six signed contents, each rebuilt field by field from the case's own fields; the signatures over them need leaf keys `ref/` does not hold |
 
 A round trip agrees with itself on whatever convention it picked, so a
 reference and a draft can disagree about an index, a label or a hash
@@ -46,8 +46,8 @@ while every self-test on both sides passes. These vectors are the only
 thing in the repository that can tell the difference, which is why they
 are replayed rather than filed.
 
-`deal.json` predates the except-deal feature, which shows in its framing
-and not in its cryptography: its DealParameters is two bytes where the
-draft's is three, and its DealKey is 96 bytes where the draft's, carrying
-an empty exclusion-key vector, is 97. The proofs are unaffected and
-verify.
+The deal `deal.json` encodes carries no except-deal feature, which shows
+in its framing and not in its cryptography: its DealParameters is two
+bytes where the draft's is three, and its DealKey is 96 bytes where the
+draft's, carrying an empty exclusion-key vector, is 97. The proofs are
+unaffected and verify.
