@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import commitreveal as cr  # noqa: E402
 import deal as d  # noqa: E402
 import ballot as b  # noqa: E402
+import standing as st  # noqa: E402
 from ballot import ID, add  # noqa: E402
 
 VECTORS = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "vectors")
@@ -408,3 +409,110 @@ class TestPkRunSigningVectors(unittest.TestCase):
                 self.assertNotEqual(
                     case["open_signed_content"], case["contribute_signed_content"]
                 )
+
+
+class TestStandingVectors(unittest.TestCase):
+    """The standing value component: a generator, a commitment, a public
+    increment, a set-membership proof, the bound, and the content an
+    update's sender signs.
+
+    One case, because nothing here varies with the group's cipher suite:
+    the derivations are ristretto255 and the signed content is an
+    encoding. Only a signature over that content would vary, and what is
+    recorded is the content.
+
+    These are what caught ref/standing.py hashing a four-byte length
+    prefix where the draft says opaque<V>. Both sides of a self-consistent
+    round trip agree on either, so only a second implementation could say
+    which the draft meant.
+    """
+
+    def setUp(self):
+        self.case = load("standing.json")[0]
+        self.gid = bytes.fromhex(self.case["group_id"])
+        self.label = bytes.fromhex(self.case["label"])
+        self.H = st.gen_h(self.gid, self.label)
+
+    def test_a_new_value_starts_at_the_identity(self):
+        self.assertEqual(st.start(), bytes.fromhex(self.case["start"]))
+
+    def test_the_commitment_matches_its_value_and_randomiser(self):
+        r = sc(bytes.fromhex(self.case["randomiser"]))
+        want = bytes.fromhex(self.case["commitment"])
+        self.assertEqual(st.commit(self.case["value"], r, self.H), want)
+        self.assertTrue(st.open_value(want, self.case["value"], r, self.H))
+
+    def test_a_public_increment_moves_the_commitment_by_the_amount(self):
+        C = bytes.fromhex(self.case["commitment"])
+        after = st.add_public(C, self.case["public_delta"])
+        self.assertEqual(after, bytes.fromhex(self.case["after_public"]))
+        # And the moved commitment opens to the moved value, which is why
+        # a member that cannot read a value can still pay into it.
+        r = sc(bytes.fromhex(self.case["randomiser"]))
+        self.assertTrue(
+            st.open_value(
+                after, self.case["value"] + self.case["public_delta"], r, self.H
+            )
+        )
+
+    def test_the_secret_increment_proof_verifies(self):
+        C = bytes.fromhex(self.case["commitment"])
+        Cp = bytes.fromhex(self.case["secret_commitment"])
+        cs = [sc(bytes.fromhex(h)) for h in self.case["secret_c"]]
+        zs = [sc(bytes.fromhex(h)) for h in self.case["secret_z"]]
+        ctx = st.val_ctx(self.gid, self.label, self.case["owner"])
+        self.assertTrue(
+            st.check_secret(ctx, C, Cp, self.case["allowed"], (cs, zs), self.H)
+        )
+        # The increment it proves is the entry the case names, and the new
+        # commitment opens to the value plus that entry.
+        index = self.case["secret_index"]
+        rho = sc(bytes.fromhex(self.case["secret_randomiser"]))
+        total = self.case["value"] + self.case["allowed"][index]
+        r = sc(bytes.fromhex(self.case["randomiser"])) + rho
+        self.assertTrue(st.open_value(Cp, total, r, self.H))
+
+    def test_the_proof_does_not_verify_for_another_value(self):
+        C = bytes.fromhex(self.case["commitment"])
+        Cp = bytes.fromhex(self.case["secret_commitment"])
+        cs = [sc(bytes.fromhex(h)) for h in self.case["secret_c"]]
+        zs = [sc(bytes.fromhex(h)) for h in self.case["secret_z"]]
+        other = st.val_ctx(self.gid, b"money", self.case["owner"])
+        self.assertFalse(
+            st.check_secret(other, C, Cp, self.case["allowed"], (cs, zs), self.H)
+        )
+
+    def test_the_bound_takes_a_term_for_each_set(self):
+        lo, hi = st.bound(
+            self.case["bound_public_total"],
+            self.case["bound_set_updates"],
+            self.case["allowed"],
+            card_updates=self.case["bound_card_updates"],
+            card_values=self.case["bound_card_values"],
+        )
+        self.assertEqual((lo, hi), (self.case["bound_lo"], self.case["bound_hi"]))
+
+    def tbs(self, operation, prior, nxt):
+        """StandingTBS: the group, the epoch sent in, the signer, the value,
+        and the commitments the update moves between."""
+        return (
+            cr.vec(self.gid)
+            + struct.pack(">Q", self.case["epoch"])
+            + struct.pack(">I", self.case["owner"])
+            + struct.pack(">I", self.case["owner"])
+            + cr.vec(self.label)
+            + bytes([operation])
+            + prior
+            + nxt
+        )
+
+    def test_an_update_is_signed_over_the_commitments_it_moves_between(self):
+        C = bytes.fromhex(self.case["commitment"])
+        Cp = bytes.fromhex(self.case["secret_commitment"])
+        for field, operation, prior, nxt in (
+            ("secret", 3, C, Cp),
+            ("reveal", 5, C, C),
+        ):
+            with self.subTest(operation=field):
+                want = signed(0xF0B3, b"standing update", self.tbs(operation, prior, nxt))
+                self.assertEqual(self.case[field + "_signed_content"], want.hex())

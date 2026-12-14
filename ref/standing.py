@@ -6,13 +6,16 @@ proof that each one is a member of a declared set, and opened at the end.
 
 Covers: the commitment, a public increment, the one-of-many proof for a
 secret increment, opening, and the bound that makes a range proof
-unnecessary. Wire encoding is not covered.
+unnecessary. The structures an update carries are not encoded here, but
+the lengths a generator and a proof context hash over are: they are
+opaque<V>, the MLS variable-length prefix, because a tag derived from
+them has to be the tag every implementation derives.
 
 ponytail: reuses the ristretto255 ctypes helpers from ballot.py.
 """
 
 from ballot import (
-    ID, L, add, base, hash_to_element, hash_to_scalar, mul, neg, rand_scalar, sub,
+    ID, L, add, base, hash_to_element, hash_to_scalar, mul, neg, rand_scalar, sub, vec,
 )
 
 
@@ -35,15 +38,11 @@ def u64(i):
 
 
 def gen_h(group_id, label):
-    return h2e(b"gen", _vec(group_id) + _vec(label))
-
-
-def _vec(b):
-    return len(b).to_bytes(4, "big") + b
+    return h2e(b"gen", vec(group_id) + vec(label))
 
 
 def val_ctx(group_id, label, leaf):
-    return _vec(group_id) + _vec(label) + u32(leaf)
+    return vec(group_id) + vec(label) + u32(leaf)
 
 
 def scalar_of(n):
@@ -229,5 +228,5 @@ def card_ctx(group_id, label, owner, run_id, opened, position):
     every run that ever bore it; ZTDEAL binds its own derivations to the
     same epoch for the same reason.
     """
-    return (_vec(group_id) + _vec(label) + u32(owner)
-            + _vec(run_id) + u64(opened) + u32(position))
+    return (vec(group_id) + vec(label) + u32(owner)
+            + vec(run_id) + u64(opened) + u32(position))

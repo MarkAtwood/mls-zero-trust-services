@@ -24,6 +24,7 @@ and nonce derivations are ExpandWithLabel.
 | `secure-sum.json` | A secure sum over three participants, suites 1-3: every round's bodies and the result |
 | `ballot.json` | Boardroom ballots (three options; yes/no) and anonymous vetoes (with and without an objection): keys, ballots or choices, and results |
 | `deal.json` | Shuffle and deal over three participants and five cards: keys, shuffles, one deal round, and the cards each participant reads |
+| `standing.json` | A standing value: the generator a label gives, a commitment and its public increment, a set-membership proof for a secret increment, the bound over both increment sets, and the content an update's sender signs over StandingTBS. One case, not one per suite: every derivation is ristretto255 and the signed content is an encoding, so none of it varies with the group's cipher suite |
 
 ## What is replayed
 
@@ -39,6 +40,7 @@ as a note:
 | `secure-sum.json` | the totals against the result, and the declared inputs against both |
 | `deal.json` | the round 0 key proofs and all three shuffle proofs |
 | `pk-run.json` | all six signed contents, each rebuilt field by field from the case's own fields; the signatures over them need leaf keys `ref/` does not hold |
+| `standing.json` | the generator, the commitment and its opening, the public increment, the proof, the bound, and both signed contents |
 
 A round trip agrees with itself on whatever convention it picked, so a
 reference and a draft can disagree about an index, a label or a hash
