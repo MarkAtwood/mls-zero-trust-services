@@ -99,7 +99,7 @@ def shuffle(c_, rc, deck, pk, rng=random.SystemRandom()):
         C[j] = add(base(r[j]), Hs[i])
     # 2. challenges per input
     base_u = c_ + ser(deck) + ser(out) + b"".join(C)
-    u = [h2s(b"shuffle u", base_u + u32(j)) for j in range(N)]
+    u = [h2s(b"shuffle u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
     up = [u[psi[i]] for i in range(N)]
     # 4. commitment chain
     rh = [rand_scalar() for _ in range(N)]
@@ -144,7 +144,7 @@ def check_shuffle(c_, rc, deck, out, pk, p):
     C, c = p["C"], p["c"]
     Ch = [H] + p["Ch"]
     base_u = c_ + ser(deck) + ser(out) + b"".join(C)
-    u = [h2s(b"shuffle u", base_u + u32(j)) for j in range(N)]
+    u = [h2s(b"shuffle u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
     uprod = 1
     for x in u:
         uprod = uprod * x % L
@@ -247,7 +247,7 @@ def shuffle_w(c_, rc, deck, pk, rng=random.SystemRandom()):
         r[j] = rand_scalar()
         C[j] = add(base(r[j]), Hs[i])
     base_u = c_ + ser_w(deck) + ser_w(out) + b"".join(C)
-    u = [h2s(b"shuffle u", base_u + u32(j)) for j in range(N)]
+    u = [h2s(b"shuffle u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
     up = [u[psi[i]] for i in range(N)]
     rh = [rand_scalar() for _ in range(N)]
     Ch = [H]
@@ -305,7 +305,7 @@ def check_shuffle_w(c_, rc, deck, out, pk, p):
     C, c = p["C"], p["c"]
     Ch = [H] + p["Ch"]
     base_u = c_ + ser_w(deck) + ser_w(out) + b"".join(C)
-    u = [h2s(b"shuffle u", base_u + u32(j)) for j in range(N)]
+    u = [h2s(b"shuffle u", base_u + u32(j + 1)) for j in range(N)]  # draft: j = 1..m
     uprod = 1
     for x in u:
         uprod = uprod * x % L
@@ -366,12 +366,17 @@ def combine_contributions(cts):
     return msum(A for A, _ in cts), msum(B for _, B in cts)
 
 
-def faction_key(label, rc, element):
-    """The AEAD key a participant derives from an element it decrypted."""
-    return hashlib.sha256(b"MLS ZT deal " + label + rc + element).digest()[:16]
+def faction_key(rc, element):
+    """The AEAD key a participant derives from an element it decrypted.
+
+    The label is fixed at "faction key" because readers and writers must
+    derive the same key from the same element: a caller-chosen label is how
+    the two ends drift apart.
+    """
+    return hashlib.sha256(b"MLS ZT deal faction key" + rc + element).digest()[:16]
 
 
 def post_nonce(rc, slot):
     """The AEAD nonce for the post in one slot. One nonce per slot, so two
     participants sharing a write element never repeat one."""
-    return hashlib.sha256(b"MLS ZT deal post nonce" + rc + u32(slot)).digest()[:12]
+    return hashlib.sha256(b"MLS ZT deal faction nonce" + rc + u32(slot)).digest()[:12]

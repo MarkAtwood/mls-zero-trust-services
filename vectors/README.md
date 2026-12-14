@@ -16,7 +16,33 @@ them.
 | `ballot.json` | Boardroom ballots (three options; yes/no) and anonymous vetoes (with and without an objection): keys, ballots or choices, and results |
 | `deal.json` | Shuffle and deal over three participants and five cards: keys, shuffles, one deal round, and the cards each participant reads |
 
-`ballot.json` and `deal.json` were checked against `ref/ballot.py`
-and `ref/deal.py`. The shuffle challenges u_j use uint32(j) for j = 1..m
-as the deal draft's text says. `ref/deal.py` uses j = 0..m-1, so it
-rejects these shuffles until one of the two changes.
+## What is replayed
+
+`ref/test_vectors.py` replays these files through the reference
+implementation on every test run, so a drift between the draft, this
+reference and emls-zero-trust fails the suite rather than sitting here
+as a note:
+
+| File | Replayed |
+|------|----------|
+| `commit-reveal.json` | every commitment, run_seed, RunOutput, uniform integer and shuffle |
+| `ballot.json` | every key, bit and sum proof, both tallies, both veto results |
+| `secure-sum.json` | the totals against the result, and the declared inputs against both |
+| `deal.json` | the round 0 key proofs and all three shuffle proofs |
+| `pk-run.json` | nothing yet: it is signature material, which `ref/` does not cover |
+
+Two things these replays settled, each of which had been written down
+here and left:
+
+The shuffle challenges u_j take uint32(j) for j = 1..m, as the draft
+says. `ref/deal.py` indexed them from 0 and so rejected every shuffle
+here. A round trip agrees with itself on either convention, so these
+vectors were the only thing that could tell the difference. The
+reference now matches the draft.
+
+`deal.json` predates the except-deal feature, which shows in its
+framing and not in its cryptography: its DealParameters is two bytes
+where the draft's is three, and its DealKey is 96 bytes where the
+draft's, carrying an empty exclusion-key vector, is 97. The proofs are
+unaffected and verify. A regenerated file would use the current
+framing.

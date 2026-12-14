@@ -1,0 +1,309 @@
+"""Replay vectors/ through the reference implementation.
+
+These vectors came from emls-zero-trust, an implementation written against
+the drafts rather than from this code. Until this file existed nothing read
+them, so nothing checked that the draft, this reference and that
+implementation agree. Where they do agree, that is the strongest evidence
+available here that the specification says what it means.
+
+Run: python3 -I -m unittest discover -s ref
+"""
+import json
+import os
+import struct
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import commitreveal as cr  # noqa: E402
+import deal as d  # noqa: E402
+import ballot as b  # noqa: E402
+from ballot import ID, add  # noqa: E402
+
+VECTORS = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "vectors")
+
+
+def load(name):
+    with open(os.path.join(VECTORS, name)) as f:
+        return json.load(f)
+
+
+def varint(buf, i):
+    """Read a TLS opaque<V> length prefix; returns (length, offset after it)."""
+    prefix = buf[i] >> 6
+    if prefix == 0:
+        return buf[i] & 0x3F, i + 1
+    if prefix == 1:
+        return ((buf[i] & 0x3F) << 8) | buf[i + 1], i + 2
+    raise ValueError("only the short forms appear in these vectors")
+
+
+def sc(raw):
+    """A ristretto255 Scalar is 32 little-endian bytes; this module uses ints."""
+    return int.from_bytes(raw, "little")
+
+
+class TestCommitRevealVectors(unittest.TestCase):
+    """Commitments, the run seed, derived outputs, uniform integers and
+    shuffles, for the component every other service is built on."""
+
+    def setUp(self):
+        self.cases = load("commit-reveal.json")
+
+    def test_there_are_cases_to_check(self):
+        self.assertGreaterEqual(len(self.cases), 3)
+
+    def test_every_commitment_matches_its_nonce_and_value(self):
+        seen = 0
+        for case in self.cases:
+            gid = bytes.fromhex(case["group_id"])
+            rid = bytes.fromhex(case["run_id"])
+            for p in case["participants"]:
+                got = cr.commitment(
+                    gid, rid, case["opened"], p["leaf_index"],
+                    bytes.fromhex(p["nonce"]), bytes.fromhex(p.get("value", "")),
+                )
+                self.assertEqual(got.hex(), p["commitment"])
+                seen += 1
+        self.assertGreaterEqual(seen, 3)
+
+    def test_every_run_seed_matches_its_transcript(self):
+        for case in self.cases:
+            self.assertEqual(self._seed(case).hex(), case["run_seed"])
+
+    def test_every_derived_output_matches(self):
+        seen = 0
+        for case in self.cases:
+            seed = self._seed(case)
+            for o in case.get("outputs", []):
+                got = cr.run_output(
+                    seed, bytes.fromhex(o["label"]), bytes.fromhex(o["context"]),
+                    o["length"],
+                )
+                self.assertEqual(got.hex(), o["output"])
+                seen += 1
+        self.assertGreater(seen, 0)
+
+    def test_every_uniform_integer_matches(self):
+        seen = 0
+        for case in self.cases:
+            seed = self._seed(case)
+            for it in case.get("integers", []):
+                self.assertEqual(
+                    cr.uniform(seed, bytes.fromhex(it["label"]), it["n"]), it["value"]
+                )
+                seen += 1
+        self.assertGreater(seen, 0)
+
+    def test_every_shuffle_matches(self):
+        seen = 0
+        for case in self.cases:
+            if "shuffle" not in case:
+                continue
+            s = case["shuffle"]
+            got = cr.shuffle(self._seed(case), bytes.fromhex(s["label"]), s["n"])
+            self.assertEqual(got, s["order"])
+            seen += 1
+        self.assertGreater(seen, 0)
+
+    @staticmethod
+    def _seed(case):
+        ps = sorted(case["participants"], key=lambda p: p["leaf_index"])
+        return cr.run_seed(
+            bytes.fromhex(case["group_id"]), bytes.fromhex(case["run_id"]),
+            bytes.fromhex(case["context"]),
+            [(p["leaf_index"], bytes.fromhex(p["nonce"]),
+              bytes.fromhex(p.get("value", ""))) for p in ps],
+        )
+
+
+class TestBallotAndVetoVectors(unittest.TestCase):
+    """Every key proof, every bit and sum proof, and the tally each case
+    claims."""
+
+    def setUp(self):
+        self.cases = load("ballot.json")
+
+    def test_both_profiles_are_covered(self):
+        self.assertEqual({c["profile"] for c in self.cases}, {2, 4})
+
+    def test_every_ballot_verifies_and_tallies_as_claimed(self):
+        checked = 0
+        for case in self.cases:
+            if case["profile"] != 2:
+                continue
+            gid = bytes.fromhex(case["group_id"])
+            rid = bytes.fromhex(case["run_id"])
+            options = bytes.fromhex(case["parameters"])[0]
+            slots = 1 if options == 1 else options
+            keys, ballots = [], []
+            for hx in case["keys"]:
+                raw = bytes.fromhex(hx)
+                ln, i = varint(raw, 0)
+                self.assertEqual(ln, slots * 96)
+                keys.append([raw[i + k * 96: i + k * 96 + 32] for k in range(slots)])
+            for hx in case["ballots"]:
+                raw = bytes.fromhex(hx)
+                ln, i = varint(raw, 0)
+                self.assertEqual(ln, slots * 160)
+                ballots.append([
+                    (raw[i + k * 160: i + k * 160 + 32],
+                     sc(raw[i + k * 160 + 32: i + k * 160 + 64]),
+                     sc(raw[i + k * 160 + 64: i + k * 160 + 96]),
+                     sc(raw[i + k * 160 + 96: i + k * 160 + 128]),
+                     sc(raw[i + k * 160 + 128: i + k * 160 + 160]))
+                    for k in range(slots)
+                ])
+            for v, leaf in enumerate(case["leaves"]):
+                raw = bytes.fromhex(case["keys"][v])
+                _, i = varint(raw, 0)
+                for k in range(slots):
+                    key = raw[i + k * 96: i + (k + 1) * 96]
+                    self.assertTrue(
+                        b.check_key(b.ctx(gid, rid, leaf, k),
+                                    (key[0:32], sc(key[32:64]), sc(key[64:96]))),
+                        f"key proof, voter {v} slot {k}")
+            for k in range(slots):
+                ys = b.y_values(keys, k)
+                for v, leaf in enumerate(case["leaves"]):
+                    self.assertTrue(
+                        b.check_bit(b.ctx(gid, rid, leaf, k), keys[v][k], ys[v],
+                                    ballots[v][k]),
+                        f"bit proof, voter {v} slot {k}")
+                got = b.tally(
+                    [[ballots[v][kk][0] for kk in range(slots)]
+                     for v in range(len(case["leaves"]))], k)
+                self.assertEqual(got, case["tally"][k])
+                checked += 1
+        self.assertGreater(checked, 0)
+
+    def test_every_veto_verifies_and_gives_the_claimed_result(self):
+        checked = 0
+        for case in self.cases:
+            if case["profile"] != 4:
+                continue
+            gid = bytes.fromhex(case["group_id"])
+            rid = bytes.fromhex(case["run_id"])
+            xs, vs = [], []
+            for v, hx in enumerate(case["keys"]):
+                raw = bytes.fromhex(hx)
+                # a bare BallotKey, not the BallotKeys vector the ballot uses
+                self.assertEqual(len(raw), 96)
+                xs.append(raw[0:32])
+                self.assertTrue(
+                    b.check_veto_key(b.ctx(gid, rid, case["leaves"][v], 0),
+                                     (raw[0:32], sc(raw[32:64]), sc(raw[64:96]))),
+                    f"veto key proof, voter {v}")
+            ys = b.y_values([[x] for x in xs], 0)
+            for v, hx in enumerate(case["choices"]):
+                raw = bytes.fromhex(hx)
+                self.assertEqual(len(raw), 96)
+                entry = (raw[0:32], sc(raw[32:64]), sc(raw[64:96]))
+                vs.append(raw[0:32])
+                self.assertTrue(
+                    b.check_veto(b.ctx(gid, rid, case["leaves"][v], 0), ys[v], entry),
+                    f"veto proof, voter {v}")
+            self.assertEqual(b.veto_result(vs), case["objected"])
+            checked += 1
+        self.assertGreater(checked, 0)
+
+
+class TestSecureSumVectors(unittest.TestCase):
+    """The published totals sum to the published result, and the declared
+    inputs sum to the same thing."""
+
+    def test_totals_and_inputs_agree_with_the_result(self):
+        cases = load("secure-sum.json")
+        self.assertGreater(len(cases), 0)
+        for case in cases:
+            length = struct.unpack(">H", bytes.fromhex(case["parameters"]))[0]
+            total = [0] * length
+            for hx in case["totals"]:
+                raw = bytes.fromhex(hx)
+                ln, i = varint(raw, 0)
+                self.assertEqual(ln, 8 * length)
+                for k in range(length):
+                    total[k] = (total[k]
+                                + int.from_bytes(raw[i + 8 * k: i + 8 * k + 8], "big")
+                                ) % 2**64
+            want = [x % 2**64 for x in case["result"]]
+            self.assertEqual(total, want)
+            declared = [0] * length
+            for v in case["inputs"]:
+                for k in range(length):
+                    declared[k] = (declared[k] + v[k]) % 2**64
+            self.assertEqual(declared, want)
+
+
+class TestDealVectors(unittest.TestCase):
+    """Round 0 keys and all three shuffle proofs.
+
+    These shuffles are why ref/deal.py indexes the challenges u_j from 1,
+    as the draft's "every sum below runs over 1 to m" requires. It indexed
+    them from 0 until this replay existed: both ends of a self-consistent
+    round trip agree on either, so nothing here could tell the difference
+    and the vectors were the only witness.
+
+    The file predates the except-deal feature, which shows in its framing
+    rather than its cryptography: DealParameters is two bytes where the
+    draft's is three, and DealKey is 96 bytes where the draft's, with an
+    empty exclusion-key vector, is 97. The shuffle proofs are unaffected.
+    """
+
+    def setUp(self):
+        self.case = load("deal.json")[0]
+        self.gid = bytes.fromhex(self.case["group_id"])
+        self.rid = bytes.fromhex(self.case["run_id"])
+        self.rc = d.run_ctx(self.gid, self.rid)
+        self.m = struct.unpack(">H", bytes.fromhex(self.case["parameters"])[:2])[0]
+
+    def test_the_framing_shows_the_file_predates_except_deals(self):
+        self.assertEqual(len(bytes.fromhex(self.case["parameters"])), 2,
+                         "draft DealParameters is uint16 + uint8 = 3 bytes")
+        for hx in self.case["keys"]:
+            self.assertEqual(len(bytes.fromhex(hx)), 96,
+                             "draft DealKey with an empty keys<V> is 97 bytes")
+
+    def test_the_round_zero_key_proofs_still_verify(self):
+        for v, hx in enumerate(self.case["keys"]):
+            raw = bytes.fromhex(hx)
+            self.assertTrue(
+                d.check_key(d.ctx(self.gid, self.rid, self.case["leaves"][v], 0, 0),
+                            (raw[0:32], sc(raw[32:64]), sc(raw[64:96]))),
+                f"deal key proof, participant {v}")
+
+    def test_the_shuffle_proofs_verify(self):
+        pk = ID
+        for hx in self.case["keys"]:
+            pk = add(pk, bytes.fromhex(hx)[0:32])
+        deck = [(ID, d.card(self.rc, k)) for k in range(self.m)]
+        for v, hx in enumerate(self.case["shuffles"]):
+            raw = bytes.fromhex(hx)
+            i = 0
+            ln, i = varint(raw, i)
+            out = [(raw[i + 64 * k: i + 64 * k + 32], raw[i + 64 * k + 32: i + 64 * k + 64])
+                   for k in range(ln // 64)]
+            i += ln
+            ln, i = varint(raw, i)
+            cs = [raw[i + 32 * k: i + 32 * k + 32] for k in range(ln // 32)]
+            i += ln
+            ln, i = varint(raw, i)
+            ch = [raw[i + 32 * k: i + 32 * k + 32] for k in range(ln // 32)]
+            i += ln
+            c = sc(raw[i:i + 32])
+            i += 32
+            s1, s2, s3, s4 = (sc(raw[i + 32 * k: i + 32 * k + 32]) for k in range(4))
+            i += 128
+            ln, i = varint(raw, i)
+            sh = [sc(raw[i + 32 * k: i + 32 * k + 32]) for k in range(ln // 32)]
+            i += ln
+            ln, i = varint(raw, i)
+            sp = [sc(raw[i + 32 * k: i + 32 * k + 32]) for k in range(ln // 32)]
+            i += ln
+            self.assertEqual(i, len(raw), "the shuffle body parses exactly")
+            proof = dict(C=cs, Ch=ch, c=c, s1=s1, s2=s2, s3=s3, s4=s4, sh=sh, sp=sp)
+            self.assertTrue(
+                d.check_shuffle(d.ctx(self.gid, self.rid, self.case["leaves"][v], 1, 0),
+                                self.rc, deck, out, pk, proof),
+                f"shuffle proof, participant {v}")
+            deck = out

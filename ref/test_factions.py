@@ -11,6 +11,7 @@ Run: python3 -I -m unittest discover -s ref
 import os
 import random
 import sys
+import hashlib
 import struct
 import unittest
 
@@ -79,14 +80,14 @@ def run(n=5, roles=None, read=None, write=None, nelem=NELEM):
 
     posts = []
     for k in range(n):
-        key = d.faction_key(b"write", RC, hands[k][2])
+        key = d.faction_key(RC, hands[k][2])
         # The plaintext is empty: whether the post opens at all is the
         # whole of its content, and the slot it sits in names its author.
         posts.append(AESGCM(key).encrypt(d.post_nonce(RC, k), b"", RC + d.u32(k)))
 
     seen = {}
     for k in range(n):
-        key = d.faction_key(b"write", RC, hands[k][1])
+        key = d.faction_key(RC, hands[k][1])
         found = []
         for j, post in enumerate(posts):
             try:
@@ -294,3 +295,36 @@ class TestTheProofContextNamesTheRoundItIsIn(unittest.TestCase):
         for a in range(8):
             self.assertNotEqual(shuffle_ctx, d.ctx(GID, RID, 0, 1, a))
         self.assertEqual(d.ctx(GID, RID, 0, 1, 0), d.ctx(GID, RID, 0, 1, 0))
+
+
+class TestTheRoundFourLabels(unittest.TestCase):
+    """The post key and nonce labels, against the draft's formula.
+
+    Both sides of a post derive from the same two labels, so an
+    implementation that picks different ones is self-consistent and passes
+    every round trip in this file while being unable to talk to anyone. That
+    is how these two drifted from the draft in the first place.
+    """
+
+    def test_the_key_label_is_the_drafts(self):
+        element = d.card(RC, 0)
+        self.assertEqual(
+            d.faction_key(RC, element),
+            hashlib.sha256(b"MLS ZT deal faction key" + RC + element).digest()[:16],
+        )
+
+    def test_the_nonce_label_is_the_drafts(self):
+        self.assertEqual(
+            d.post_nonce(RC, 3),
+            hashlib.sha256(b"MLS ZT deal faction nonce" + RC + d.u32(3)).digest()[:12],
+        )
+
+    def test_a_reader_and_a_writer_derive_one_key_from_one_element(self):
+        """What the labels are for: B opens A's post exactly when B's read
+        element is A's write element."""
+        shared, other = d.card(RC, 1), d.card(RC, 2)
+        self.assertEqual(d.faction_key(RC, shared), d.faction_key(RC, shared))
+        self.assertNotEqual(d.faction_key(RC, shared), d.faction_key(RC, other))
+
+    def test_each_slot_gets_its_own_nonce(self):
+        self.assertNotEqual(d.post_nonce(RC, 0), d.post_nonce(RC, 1))

@@ -64,17 +64,26 @@ Background survey: `research/2026-12-11-mls-fair-games-primitives.md`
 
 ## Reference checks
 
-`ref/` holds a Python check of the profile math -- ballot, veto, deal,
-hidden audiences and standing values over libsodium's ristretto255,
-which is the group of cipher suites 0x0001 and 0x0003, and secure sum
-arithmetic:
+`ref/` holds a Python check of the specification's math -- the
+commit-reveal component and the randomness services over SHA-256 and
+HKDF, and the ballot, veto, deal, hidden audience and standing value
+math over libsodium's ristretto255, which is the group of cipher suites
+0x0001 and 0x0003, plus secure sum arithmetic:
 
     python3 -I -m unittest discover -s ref
 
-`vectors/` holds test vectors from emls-zero-trust. The except-deal and
-the pass of the deal profile, all of profile 5, and the standing value
-component have reference checks and no vectors, emls-zero-trust not
-having implemented them.
+`vectors/` holds test vectors from emls-zero-trust, an implementation
+written against the drafts rather than from this code.
+`ref/test_vectors.py` replays them on every run, which is the only check
+here that any of this is right rather than merely self-consistent: a
+round trip through one implementation passes whatever convention it
+picked. Three divergences have been found that way, all of them
+invisible to every other test. `vectors/README.md` records what each
+file covers.
+
+The except-deal and the pass of the deal profile, all of profile 5, and
+the standing value component have reference checks and no vectors,
+emls-zero-trust not having implemented them.
 
 ## Building
 

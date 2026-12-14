@@ -1473,10 +1473,12 @@ As in {{ballot}}, except that HashToScalar uses the prefix
 
 ## Round 0: Keys
 
-This is an open round. Each voter i contributes one BallotKey, as in
-round 0 of {{ballot}} with one slot, holding X_i = x_i * G and its
-proof. When the round closes, members compute Y_i as in {{ballot}}. If
-any Y_i is the identity, the run fails with no participant blamed.
+This is an open round. Each voter i contributes X_i = x_i * G and its
+proof, computed as in round 0 of {{ballot}} with one slot. The body is a
+BallotKey itself and not the BallotKeys vector the ballot uses, because
+this profile has one slot and never more. When the round closes, members
+compute Y_i as in {{ballot}}. If any Y_i is the identity, the run fails
+with no participant blamed.
 
 ## Round 1: Choices
 
