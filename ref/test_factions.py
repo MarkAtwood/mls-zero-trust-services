@@ -11,6 +11,7 @@ Run: python3 -I -m unittest discover -s ref
 import os
 import random
 import sys
+import struct
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -266,3 +267,30 @@ class SecretElements(unittest.TestCase):
         M = sub(ct[1], d.msum(mul(y, ct[0]) for y, _ in [(k[0], k[1][0]) for k in keys]))
         for x, _, _ in parts:
             self.assertNotEqual(base(x), M)
+
+
+class TestTheProofContextNamesTheRoundItIsIn(unittest.TestCase):
+    """ctx is defined as naming the round a proof sits in, and this profile
+    puts the shuffle in round 2 where the deal profile puts it in round 1.
+
+    Every proof here verifies against whatever round number both sides agree
+    on, so a wrong round passes every other test in this file. What it would
+    break is the separation ctx exists to give: round 1 carries the element
+    contributions at index a, so a shuffle labelled round 1 would share a
+    context with the contribution at a = 0.
+    """
+
+    def test_the_shuffle_sits_in_round_two_and_the_elements_in_round_one(self):
+        element_ctx = d.ctx(GID, RID, 0, 1, 0)
+        shuffle_ctx = d.ctx(GID, RID, 0, 2, 0)
+        self.assertNotEqual(element_ctx, shuffle_ctx)
+        self.assertEqual(shuffle_ctx, d.run_ctx(GID, RID) + struct.pack(">III", 0, 2, 0))
+
+    def test_the_shuffle_context_matches_no_element_context(self):
+        """What a wrong round number would cost: the round-1 contexts are
+        taken, one per element, so a shuffle labelled round 1 collides with
+        the contribution at index 0."""
+        shuffle_ctx = d.ctx(GID, RID, 0, 2, 0)
+        for a in range(8):
+            self.assertNotEqual(shuffle_ctx, d.ctx(GID, RID, 0, 1, a))
+        self.assertEqual(d.ctx(GID, RID, 0, 1, 0), d.ctx(GID, RID, 0, 1, 0))

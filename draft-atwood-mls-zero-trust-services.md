@@ -259,11 +259,11 @@ The standing value component ({{component}}) holds a value belonging to
 one member that no other member can read, across as many epochs as the
 value lasts. It is not a run.
 
-The rest of this document specifies the services on them: shared
-randomness {{randomness}}, a secure sum {{sum}}, a boardroom secret
-ballot and an anonymous veto {{ballot}}, shuffle and deal {{deal}}, and
-a hidden audience {{factions}}. Guides outside the IETF process describe
-further constructions.
+The rest of this document specifies the services built on the first two:
+shared randomness {{randomness}}, a secure sum {{sum}}, a boardroom
+secret ballot and an anonymous veto {{ballot}}, shuffle and deal
+{{deal}}, and a hidden audience {{factions}}. Guides outside the IETF
+process describe further constructions.
 
 ## Why the MLS Exporter Is Not Enough
 
@@ -879,9 +879,11 @@ struct {
 } PkRunList;
 ~~~
 
-The data field of the component's entry in the app_data_dictionary is
-a PkRunList. The participants vector is sorted by leaf_index, with no
-duplicates. The last entry in rounds is the current round.
+The data field of the component's entry in the app_data_dictionary is a
+PkRunList. RunExtension is the structure the commit-reveal component
+defines ({{commit-reveal}}); both components use it. The participants
+vector is sorted by leaf_index, with no duplicates. The last entry in
+rounds is the current round.
 
 A round is closed when at least quorum of its slots have a non-empty
 body. The profile sets quorum when the round is appended ({{quorum}}).
@@ -1629,15 +1631,18 @@ nonce           = Hash("seal nonce", base || uint32(l) ||
 ~~~
 
 Here Hash(label, data) is the hash function of the group's cipher suite
-over "MLS ZT deal ", the label and data, concatenated, so that this
-profile needs no hash its cipher suite has not already given it; its
-output is at least 32 bytes in every suite, which covers each truncation
-above. Nk and Nn are the key and nonce sizes of the AEAD of the group's
-cipher suite; and l, t and x are the leaf index,
-round and item index of the share being sealed, as in its proof
-context, so that no nonce is used twice. Sealing a DealShare under K_e
-encrypts its serialization with that AEAD, that key and that nonce,
-with the share's proof context as additional authenticated data.
+over "MLS ZT deal ", the label and data, concatenated; its output is at
+least 32 bytes in every suite, which covers each truncation above. This
+is the cipher suite's hash and not the one HashToElement uses: {{group}}
+takes that from the suite ID of {{RFC9380}}, which fixes it with the
+curve. A group on cipher suite 0x0001 or 0x0003 therefore hashes to the
+group with SHA-512 and derives the keys above with SHA-256. Nk and Nn
+are the key and nonce sizes of the AEAD of the group's cipher suite; and
+l, t and x are the leaf index, round and item index of the share being
+sealed, as in its proof context, so that no nonce is used twice. Sealing
+a DealShare under K_e encrypts its serialization with that AEAD, that
+key and that nonce, with the share's proof context as additional
+authenticated data.
 
 ## Round 0: Keys
 
@@ -1716,8 +1721,9 @@ shuffled deck with a proof. Input j is (A_j, B_j), for j = 1 to m.
 
 The participant picks a uniformly random permutation psi of 1 to m, and
 random Scalars s_1 to s_m. Output i is input psi(i), re-encrypted with
-s_i. It then proves the shuffle. In ctx, the round is 1 and the index
-is 0. Every sum below runs over 1 to m.
+s_i. It then proves the shuffle. In ctx, the round is the index of the
+round the shuffle is in, which is 1 in this profile and 2 in
+{{factions}}, and the index is 0. Every sum below runs over 1 to m.
 
 1. Commit to the permutation. For each i, with j = psi(i), pick a
    random Scalar r_j and set C_j = r_j * G + H_i.
@@ -2146,9 +2152,13 @@ say, and nothing says, is which participant is dealt which card.
 
 ## Round 0: Keys
 
-Round 0 is the key round of {{deal}} unchanged: each participant
-publishes Y with a proof that it knows y, and when the round closes
-every member computes the joint key PK as the sum of all Y.
+Round 0 is the key round of {{deal}}: each participant publishes Y with
+a proof that it knows y, and when the round closes every member computes
+the joint key PK as the sum of all Y.
+
+This profile deals every card to_one, so it needs no exclusion keys and
+has no except_deals parameter to gate them. The keys field of every
+DealKey is empty, and a member rejects a body in which it is not.
 
 ## Round 1: Elements {#elements}
 
@@ -2530,6 +2540,11 @@ it, and epoch is the epoch of the Commit that applies it. Because
 {{card}} requires card_values to match the deck size of the run a card
 comes from, a value takes cards from runs of one deck size only.
 
+Any member may send a create, as any member may send a
+public_increment. It is in the clear, so whether this member should be
+creating this value, with these rules, is the application's question
+rather than the component's, by the rule of {{authority}}.
+
 A member rejects a create for a pair of owner and label that already
 exists, or whose owner is not a member of the group.
 
@@ -2601,7 +2616,7 @@ secret_updates.
 
 Raises the value by what a dealt card is worth, and proves that it is that
 card's worth, without saying which card it is. Only the owner may send
-one.
+one; a member rejects a card_increment whose sender is not the owner.
 
 {{bound}} bounds a secret increment but does not tie it to anything.
 Settlers of Catan declares the set {0, 1} and buys a development card from
@@ -2932,8 +2947,9 @@ MUST send its Commits and proposals as PrivateMessage.
 
 The public key run component checks signatures, round order and
 sealed-round commitments, with the same guarantees as the commit-reveal
-component. Everything else depends on the profile. The
-subsections below give each profile's security analysis.
+component. Everything else depends on the
+profile, and each profile's analysis follows in a subsection of its
+own.
 
 ## Quorum and the Delivery Service
 
@@ -3176,9 +3192,9 @@ posts it could not open were written under.
 checks only that a post is the right length, so a participant can
 contribute random bytes rather than a post under the element it was
 dealt. It still opens the posts of the participants that share its read
-element, and they do not open its. Nothing detects this, and the
-participant cannot be made to prove it did not do it, which is the gap
-the proof of non-possession below would close. In most applications it
+element, and none of them opens its. Nothing detects this. Closing it
+needs the dual of the proof of non-possession below: a proof that a post
+was formed under an element its writer was dealt. In most applications it
 is self-harm, because a faction that cannot find its own members gains
 nothing by hiding from them; where being unfindable is worth more than
 finding, it is an attack this profile does not stop.
@@ -3528,9 +3544,9 @@ Why no one-round mode:
 5. Whether a post should carry a proof that it was formed under an
    element its writer was dealt. Without one a participant can post
    random bytes and stay out of its own audience. Such a proof would
-   have to show knowledge of the element behind an AEAD key without
-   saying which element, and it is the same shape of problem as the
-   proof of non-possession above.
+   have to show that the writer holds the element behind an AEAD key
+   without saying which element. It is the dual of the proof of
+   non-possession above, and no easier.
 
 ## Standing values
 
