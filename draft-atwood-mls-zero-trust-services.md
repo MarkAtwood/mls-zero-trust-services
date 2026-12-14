@@ -380,6 +380,45 @@ app_components component of the GroupContext
 ({{Section 5 of I-D.ietf-mls-extensions}}). Each member that supports
 the service lists the component ID in its LeafNode.
 
+## Who May Change a Service's State {#sender}
+
+A component is handed the update field of an AppDataUpdate proposal and
+not the sender of the proposal that carried it. Everything these three
+components accept is therefore signed, and the signature is what says who
+sent it. This is the reason the commitments of {{commit-reveal}} are
+signed, and it reaches every operation: an operation this document
+defines carries either a signature over the operation or an entry whose
+own signature binds it.
+
+{{Section 4.7 of I-D.ietf-mls-extensions}} allows an AppDataUpdate
+proposal to be sent by an external sender and to be carried in an
+external Commit, and leaves it to the application to say whether that is
+allowed for a component. For these three components it is not. A member
+MUST reject an AppDataUpdate proposal for any of them that is sent by an
+external sender or carried in an external Commit. The signature rules
+already refuse both, because a signer must be a member of the group in
+the epoch the Commit is sent and an external sender is not a member in
+any epoch, while the sender of an external Commit is not a member of the
+epoch the Commit is sent in. The requirement is stated as well as
+implied, so that an implementation does not have to derive it.
+
+That a member must sign an open does not make a run it opens legitimate.
+Any member may open a run ({{commit-reveal}}), so the signature says only
+which member did, which is what lets a group hold it to account and what
+keeps a non-member from opening one at all. A participant still checks
+the context against the question it expects to answer.
+
+A service's state is replicated into every member's GroupContext and
+carried in every Welcome, so a group that lets any member open a run lets
+any member grow it. An application MUST bound the state of each component
+it enables, by bounding the number of runs a RunList or a PkRunList may
+hold, or the number of values a StandingValueList may hold, or both. A
+member rejects an open that would exceed the bound, and rejects a create
+the same way. The bound belongs to the application because what is
+reasonable follows from what the application does; a group with no bound
+of its own SHOULD use 16, counting runs for a run component and values for
+{{component}}.
+
 # The Commit-Reveal Service {#commit-reveal}
 
 ## Overview
@@ -487,12 +526,20 @@ enum {
 } RunOperation;
 
 struct {
+    uint32 sender;           /* leaf index of the opener */
     opaque context<V>;
     uint32 participants<V>;  /* leaf indices; empty means all */
     uint32 max_value_length;
     uint64 deadline;         /* seconds since 1970-01-01 UTC */
     RunExtension extensions<V>;
+    opaque signature<V>;
 } RunOpen;
+
+struct {
+    uint32 sender;           /* leaf index of the member aborting */
+    opaque time_proof<V>;
+    opaque signature<V>;
+} RunAbort;
 
 struct {
     uint32 leaf_index;
@@ -513,10 +560,39 @@ struct {
         case open:   RunOpen open;
         case commit: RunCommitment commitments<V>;
         case reveal: RunReveal reveals<V>;
-        case abort:  opaque time_proof<V>;
+        case abort:  RunAbort abort;
     };
 } RunUpdate;
 ~~~
+
+An open and an abort are signed by the member that sends them:
+
+~~~ tls-presentation
+struct {
+    opaque group_id<V>;
+    uint64 epoch;            /* the epoch the proposal is sent in */
+    opaque run_id<V>;
+    uint32 sender;           /* leaf index of the signer */
+    uint8 operation;         /* its own component's number */
+    opaque data<V>;
+} RunSenderTBS;
+
+signature = SafeSignWithLabel(signature_private_key, ComponentID,
+                              "run sender", RunSenderTBS)
+~~~
+
+For an open, data is the TLS serialization of the fields of the RunOpen
+between sender and signature: context, participants, max_value_length,
+deadline and extensions. For an abort, it is the time_proof. A member
+rejects either operation if sender is not a member of the group in the
+epoch the Commit carrying it is sent, or if the signature does not verify
+with that member's LeafNode signature key in that epoch.
+
+A commit and a reveal are not signed this way, because each entry they
+carry is already bound to a participant: a RunCommitment by its own
+signature, and a RunReveal by the commitment it opens. An open and an
+abort carry nothing of the kind, and {{sender}} says what rests on
+signing them.
 
 One Commit can carry several RunUpdate proposals. The component
 applies them in the order the Commit lists them, as
@@ -525,8 +601,9 @@ invalid, the Commit is invalid.
 
 ## Opening a Run
 
-Any member may open a run. It chooses a run_id that no run in the
-RunList uses. A random value of 16 bytes is RECOMMENDED.
+Any member may open a run, and signs it as {{commit-reveal}} defines. It
+chooses a run_id that no run in the RunList uses. A random value of 16
+bytes is RECOMMENDED.
 
 The context names what the run decides, for example "who presents
 first, meeting of 2026-12-14". The application defines its format. The
@@ -546,11 +623,15 @@ that only produces random output.
 A member processing an open update:
 
 1. Rejects it if run_id is already in the RunList.
-2. Rejects it if a listed leaf index is not a member, or appears twice.
-3. Rejects it if the participants number fewer than two.
-4. Rejects it if extensions holds a duplicate extension_type, or an
+2. Rejects it if sender is not a member of the group, or if the
+   signature does not verify with that member's LeafNode signature key
+   in the epoch the Commit is sent.
+3. Rejects it if a listed leaf index is not a member, or appears twice.
+4. Rejects it if the participants number fewer than two.
+5. Rejects it if extensions holds a duplicate extension_type, or an
    extension_type it does not support ({{extensions}}).
-5. Adds a RunState with opened set to the current epoch and the
+6. Rejects it if the RunList already holds the bound of {{sender}}.
+7. Adds a RunState with opened set to the current epoch and the
    extensions copied from the update. For each participant, it copies
    the leaf index and the LeafNode signature key from the ratchet tree,
    and leaves the other fields empty.
@@ -648,8 +729,11 @@ SHOULD send a Commit with the reveal itself.
 
 ## Aborting a Run {#abort}
 
-A member MUST NOT send an abort update until the deadline has passed.
-Members do not share a clock, so this document gives two ways to tell.
+A member MUST NOT send an abort update until the deadline has passed. An
+abort is signed by the member that sends it, as {{commit-reveal}}
+defines, and a member rejects one whose sender is not a member of the
+group or whose signature does not verify. Members do not share a clock,
+so this document gives two ways to tell.
 
 With a time proof:
 : The time_proof field carries signed evidence that the deadline has
@@ -878,9 +962,15 @@ DST = "MLS-ZT-v1-" || Label || "-with-" || SuiteID
 
 where Label is the ASCII label given where the value is derived, such as
 "deal-card" or "ballot-bit", and SuiteID is the group's identifier from
-the table above. Every label in this document is lowercase ASCII words
-joined by hyphens, so that a tag is one identifier with no space in it,
-as every tag in {{RFC9380}} is. The tag is a fixed ASCII string. It
+the table above. Every label that reaches a tag, which is every label
+this document gives to HashToScalar or HashToElement, is lowercase ASCII
+words joined by hyphens, so that a tag is one identifier with no space in
+it, as every tag in {{RFC9380}} is. The labels this document gives to
+SafeSignWithLabel, SafeEncryptWithLabel and ExpandWithLabel, such as "pk
+signed" and "zt deal seal key", are not tags and do not follow that rule:
+each is carried as a length-prefixed field of the structure that holds
+it, which is the protection described next. The tag is a fixed ASCII
+string. It
 carries no group_id, no run_id and nothing else a member chooses, so it
 cannot exceed the 255 bytes `expand_message` allows and never reaches
 the oversize-tag rule of {{Section 5.3.3 of RFC9380}}. What separates one
@@ -1044,13 +1134,21 @@ enum {
 } PkOperation;
 
 struct {
+    uint32 sender;           /* leaf index of the opener */
     uint16 profile;
     opaque context<V>;
     uint32 participants<V>;  /* leaf indices; empty means all */
     opaque parameters<V>;
     uint64 deadline;         /* seconds since 1970-01-01 UTC */
     RunExtension extensions<V>;
+    opaque signature<V>;
 } PkOpen;
+
+struct {
+    uint32 sender;           /* leaf index of the member aborting */
+    opaque time_proof<V>;
+    opaque signature<V>;
+} PkAbort;
 
 struct {
     uint32 leaf_index;
@@ -1080,10 +1178,26 @@ struct {
         case commit:     PkSigned commitments<V>;
         case reveal:     PkReveal reveals<V>;
         case complain:   PkComplaint complaint;
-        case abort:      opaque time_proof<V>;
+        case abort:      PkAbort abort;
     };
 } PkUpdate;
 ~~~
+
+An open and an abort are signed as in {{commit-reveal}}, with
+RunSenderTBS, this component's ComponentID and the label "run sender".
+RunSenderTBS is shared between the two components, so its operation field
+is a bare uint8: here it is the PkOperation, 1 for an open and 6 for an
+abort, where in {{commit-reveal}} it is the RunOperation, 1 and 4. The
+two components never share a signature, because the ComponentID in the
+label differs, but the field is numbered by whichever defines the
+operation. For an open, data is the
+TLS serialization of the fields of the PkOpen between sender and
+signature: profile, context, participants, parameters, deadline and
+extensions. For an abort, it is the time_proof. A member rejects either
+operation if sender is not a member of the group in the epoch the Commit
+carrying it is sent, or if the signature does not verify with that
+member's LeafNode signature key in that epoch. {{sender}} says what rests
+on it.
 
 Signatures use SafeSignWithLabel with the component's ComponentID:
 
@@ -1108,13 +1222,14 @@ index followed by the evidence.
 ## Processing
 
 Open:
-: As in {{commit-reveal}}, with these changes. A member rejects the
-  update if it does not know the profile, or if the parameters do not
-  decode as the profile requires. The new PkRunState has one round,
-  with an empty slot for each participant, with opened set to the
-  current epoch, and with the quorum the profile gives for it. A member
-  rejects the update if that quorum is zero or exceeds the number of
-  participants.
+: As in {{commit-reveal}}, with these changes, and including its check of
+  sender, of the signature and of the bound of {{sender}}. A member
+  rejects the update if it does not know the profile, or if the
+  parameters do not decode as the profile requires. The new PkRunState
+  has one round, with an empty slot for each participant, with opened
+  set to the current epoch, and with the quorum the profile gives for
+  it. A member rejects the update if that quorum is zero or exceeds the
+  number of participants.
 
 Contribute:
 : For each PkSigned, a member rejects it if: the current round is
@@ -2461,6 +2576,7 @@ enum {
 
 struct {
     uint32 owner;          /* leaf index of the owning member */
+    Credential owner_credential; /* its credential at create */
     opaque label<V>;       /* what it counts */
     Element commitment;
     Amount public_total;   /* the public increments, summed */
@@ -2469,6 +2585,7 @@ struct {
     Amount card_values<V>; /* what each card is worth */
     CardUse used<V>;       /* the positions already claimed */
     OnDeparture on_departure;
+    uint8 settled;         /* 0, or 1 once settle has applied */
     uint64 epoch;          /* epoch of the last change */
 } StandingValue;
 
@@ -2486,6 +2603,23 @@ than 64 entries, or is not sorted ascending with no duplicates.
 public_total and secret_updates are in the clear and are what make the
 value auditable while it is still secret: {{bound}} shows that they bound
 it.
+
+owner_credential is the credential in the LeafNode at leaf owner in the
+epoch the create was applied. It is what ties the value to the member that
+owns it rather than to a leaf index, which MLS reuses: the leaf of a
+removed member is blank, and {{Section 12.1.1 of RFC9420}} gives it to
+the next member added. Without it, a member added at a departed owner's
+leaf would be that value's owner to this component. A member therefore
+rejects a secret_increment, a card_increment or a reveal unless the
+credential in the LeafNode at leaf owner in the current epoch is
+byte-identical to owner_credential. The component compares the encoded
+credential and nothing else; an application whose members re-credential
+while they hold a value MUST say what equality means for it, by the rule
+of {{authority}}, and until it does a re-credentialled owner settles
+under {{departure}} and creates again.
+
+settled is 0 for a value that is still live and 1 once {{settle}} has
+applied. A member rejects every operation on a value whose settled is 1.
 
 card_values is empty unless the value takes increments bound to a dealt
 card ({{card}}), and used lists the positions those increments came from.
@@ -2538,7 +2672,8 @@ enum {
     public_increment(2),
     secret_increment(3),
     card_increment(4),
-    open(5),
+    reveal(5),
+    settle(6),
     (255)
 } StandingOperation;
 
@@ -2566,7 +2701,7 @@ struct {
 struct {
     Amount value;
     Scalar randomiser;
-} StandingOpen;
+} StandingReveal;
 
 struct {
     StandingOperation operation;
@@ -2578,7 +2713,8 @@ struct {
         case public_increment: Amount delta;
         case secret_increment: StandingSecret secret;
         case card_increment:   StandingCard card;
-        case open:             StandingOpen open;
+        case reveal:           StandingReveal reveal;
+        case settle:           struct{};
     };
     opaque signature<V>;
 } StandingUpdate;
@@ -2610,7 +2746,8 @@ whose sender is not a member of the group, whose epoch is not the epoch
 in which the Commit carrying it is sent, or whose signature does not
 verify with the sender's LeafNode signature key in that epoch.
 
-For create, prior is the identity. For open, next equals prior. A member
+For create, prior is the identity. For reveal and settle, next equals
+prior. A member
 rejects a proposal whose prior is not the value's current commitment,
 which is what keeps a proposal from being applied twice: once it has been
 applied, the commitment it names is gone.
@@ -2620,8 +2757,10 @@ applied, the commitment it names is gone.
 Creates a value at zero. commitment is the identity Element, which
 commits to zero with a zero randomiser, so every member can check the
 starting point without being told anything. public_total is zero,
-secret_updates is zero, used is empty, card_values is as the create gives
-it, and epoch is the epoch of the Commit that applies it. Because
+secret_updates is zero, used is empty, settled is zero, card_values is as
+the create gives it, owner_credential is the credential in the LeafNode at
+leaf owner in that epoch, and epoch is the epoch of the Commit that
+applies it. Because
 {{card}} requires card_values to match the deck size of the run a card
 comes from, a value takes cards from runs of one deck size only.
 
@@ -2631,7 +2770,42 @@ creating this value, with these rules, is the application's question
 rather than the component's, by the rule of {{authority}}.
 
 A member rejects a create for a pair of owner and label that already
-exists, or whose owner is not a member of the group.
+exists, including one whose settled is 1, or whose owner is not a member
+of the group, or one that would take the StandingValueList past the bound
+of {{sender}}.
+
+### settle {#settle}
+
+Applies on_departure to a value whose owner has gone, and is the only
+operation that may be sent by a member that is not the owner and changes
+a value the group cannot read.
+
+A member rejects a settle unless leaf owner is blank in the current epoch,
+or the credential in the LeafNode at leaf owner is not byte-identical to
+owner_credential. Either way the member that created the value no longer
+holds its leaf, so no further operation on the value could be authentic.
+
+On accepting it, a member sets settled to 1 and then, by on_departure:
+
+forfeit:
+: The value is the bottom of its bound, public_total + secret_updates *
+  min(allowed), which every member computes from state it already has.
+  The commitment is left as it is; it cannot be opened to the settled
+  value, and nothing afterwards needs it to be.
+
+retain:
+: Nothing else changes. The commitment stays as it is, unopened, and the
+  application decides what the group does without the value.
+
+Any member may send a settle, and the sender signs it as it signs any
+other operation. Nothing is secret in it and nothing is chosen by the
+sender: whether it is valid, and what it does, follow from the state and
+from on_departure.
+
+A settled value stays in the list, as a revealed one does, so that what
+was recorded against it stays auditable. An application that no longer
+needs it removes it the way it removes anything else from the
+app_data_dictionary, which is outside this component.
 
 ### public_increment
 
@@ -2793,18 +2967,24 @@ claim on it, but the component can also decide it without knowing a single
 rule of the game, and a double claim is not a thing to leave to an
 application's diligence.
 
-### open
+### reveal
 
-Reveals the value and its randomiser. A member checks that
+Discloses the value and its randomiser. A member checks that
 
 ~~~
 commitment = value * G + randomiser * H
 ~~~
 
 and that value lies within the bound of {{bound}}. Only the owner may
-send an open; a member rejects one whose sender is not the owner. An
-opened value stays in the list, so that a later reader can check it
+send a reveal; a member rejects one whose sender is not the owner. A
+revealed value stays in the list, so that a later reader can check it
 against the changes recorded against it.
+
+This operation is named for what it does to the value and not for what it
+does to a commitment, so that `open` means one thing in all three
+components of this document: the beginning of a run. Opening a commitment
+is what this operation does, and `reveal` is what the other two
+components call the same act ({{commit-reveal}}, {{building-blocks}}).
 
 ## The Bound {#bound}
 
@@ -2842,15 +3022,15 @@ This works only because H depends on the label and not on the owner.
 
 ## Members That Leave {#departure}
 
-A value belongs to a member, and only that member can open it. A member
-that leaves the group without opening leaves a value nobody can read.
+A value belongs to a member, and only that member can reveal it. A member
+that leaves the group without revealing leaves a value nobody can read.
 
 on_departure says what the group does then, and it is declared at create
-so that it cannot be argued about afterwards:
+so that it cannot be argued about afterwards. {{settle}} is the operation
+that applies it, and {{settle}} gives what each choice does:
 
 forfeit:
-: The value is settled at the bottom of its bound, which is the number
-  every member can compute from {{bound}}. The group can finish without
+: The value becomes the bottom of its bound. The group can finish without
   the member, which is the only reason to choose anything else.
 
 retain:
@@ -2861,6 +3041,14 @@ retain:
 An application that settles anything of consequence SHOULD choose
 forfeit. A member that can strand the group by leaving has a move, and a
 member with a bad position has a reason to use it.
+
+A departure settles nothing by itself.
+{{Section 4.7 of I-D.ietf-mls-extensions}} runs a component's logic only
+for a Commit that carries an AppDataUpdate for it, so this component is
+never asked to run on the Commit that removes a member. That is why settle
+is an operation rather than something the component does on its own, and
+why a value sits unsettled until some member sends one. Any member may,
+and what it does is fixed by state the whole group can see.
 
 ## Where the Rules Live {#authority}
 
@@ -3457,6 +3645,41 @@ Why commitments are signed:
 : The AppDataUpdate processing in {{I-D.ietf-mls-extensions}} gives the
   component the update field but not the sender of the proposal. A
   signature makes the commitment check the same whoever carries it.
+
+Why an open and an abort are signed too:
+: The same argument reaches them, and nothing else in those two
+  operations does. A commitment and a reveal are bound to a participant
+  without a signature over the operation, the first by its own signature
+  and the second by the commitment it opens; an open and an abort carry
+  no such entry, so without a signature the component cannot tell a
+  member from anyone else who can get a proposal into a Commit. Since
+  {{Section 4.7 of I-D.ietf-mls-extensions}} lets an external sender send
+  an AppDataUpdate and lets one ride an external Commit, "anyone else"
+  includes parties this document trusts least, the Delivery Service among
+  them. Requiring a signature from a member of the epoch refuses both
+  without a separate rule, and leaves a record of which member opened a
+  run.
+
+Why a departure needs an operation:
+: {{Section 4.7 of I-D.ietf-mls-extensions}} runs a component's logic
+  only for a Commit that carries an AppDataUpdate for that component, so
+  a component never sees the Commit that removes a member and cannot act
+  on a departure by itself. A standing value therefore needs settle, an
+  operation any member may send once the owner's leaf no longer holds the
+  owner. What a component lacks is the occasion, not the information: it
+  reads the tree when it validates an update, which is how a run records
+  a participant's signature key at open, and how a settle is checked
+  against the credential at leaf owner. It is simply never asked to run
+  on the Commit that would matter.
+
+Why a standing value records its owner's credential:
+: A run defends against leaf reuse by recording each participant's
+  signature key at open, which works because a run is short. A standing
+  value lasts as long as the group, and a member replaces its LeafNode
+  signature key and deletes the old private key as a matter of course, so
+  a key recorded at create would stop verifying for the owner itself. A
+  credential changes only when a member is re-credentialled, which is an
+  event the application knows about, so it is the thing to record.
 
 Why the signature key is recorded at open:
 : Leaf indices are reused after a member is removed. Recording the key

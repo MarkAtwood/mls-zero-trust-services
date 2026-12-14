@@ -20,7 +20,7 @@ and nonce derivations are ExpandWithLabel.
 | File | Covers |
 |------|--------|
 | `commit-reveal.json` | Commitments, signed contents, run_seed and RunOutput for suites 1-3; uniform integers and a shuffle (the randomness services) |
-| `pk-run.json` | Sealed-round commitments and the signed contents of contribute, commit and complain, suites 1-3 |
+| `pk-run.json` | Sealed-round commitments and the signed contents of every operation that carries a signature: contribute, commit and complain, which a participant signs over PkSignedTBS, and open and abort, which their sender signs over RunSenderTBS; suites 1-3 |
 | `secure-sum.json` | A secure sum over three participants, suites 1-3: every round's bodies and the result |
 | `ballot.json` | Boardroom ballots (three options; yes/no) and anonymous vetoes (with and without an objection): keys, ballots or choices, and results |
 | `deal.json` | Shuffle and deal over three participants and five cards: keys, shuffles, one deal round, and the cards each participant reads |
