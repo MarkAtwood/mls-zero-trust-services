@@ -17,6 +17,7 @@ import standing as st  # noqa: E402
 from ballot import ID, L, add, base, mul, sub  # noqa: E402
 
 GID = b"group"
+OPENED = 7   # the epoch the run opened in, as the vectors have it
 
 
 def setup(label=b"victory_points", leaf=3):
@@ -244,16 +245,16 @@ class IncrementBoundToTheCard(unittest.TestCase):
     RID = b"run-deal"
 
     def setUp(self):
-        rc = d.run_ctx(GID, self.RID)
+        rc = d.run_ctx(GID, self.RID, OPENED)
         self.rc = rc
         keys = []
         for i in range(3):
-            y, k = d.make_key(d.ctx(GID, self.RID, i, 0, 0))
+            y, k = d.make_key(d.ctx(GID, self.RID, OPENED, i, 0, 0))
             keys.append((y, k[0]))
         pk = d.msum(Y for _, Y in keys)
         deck = [(ID, d.card(rc, k)) for k in range(self.DECK)]
         for i in range(3):
-            c_ = d.ctx(GID, self.RID, i, 1, 0)
+            c_ = d.ctx(GID, self.RID, OPENED, i, 1, 0)
             new, proof = d.shuffle(c_, rc, deck, pk)
             assert d.check_shuffle(c_, rc, deck, new, pk, proof)
             deck = new

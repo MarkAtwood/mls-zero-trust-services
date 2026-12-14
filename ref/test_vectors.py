@@ -58,9 +58,10 @@ class TestCommitRevealVectors(unittest.TestCase):
         for case in self.cases:
             gid = bytes.fromhex(case["group_id"])
             rid = bytes.fromhex(case["run_id"])
+            opened = case["opened"]
             for p in case["participants"]:
                 got = cr.commitment(
-                    gid, rid, case["opened"], p["leaf_index"],
+                    gid, rid, opened, p["leaf_index"],
                     bytes.fromhex(p["nonce"]), bytes.fromhex(p.get("value", "")),
                 )
                 self.assertEqual(got.hex(), p["commitment"])
@@ -134,6 +135,7 @@ class TestBallotAndVetoVectors(unittest.TestCase):
                 continue
             gid = bytes.fromhex(case["group_id"])
             rid = bytes.fromhex(case["run_id"])
+            opened = case["opened"]
             options = bytes.fromhex(case["parameters"])[0]
             slots = 1 if options == 1 else options
             keys, ballots = [], []
@@ -160,14 +162,14 @@ class TestBallotAndVetoVectors(unittest.TestCase):
                 for k in range(slots):
                     key = raw[i + k * 96: i + (k + 1) * 96]
                     self.assertTrue(
-                        b.check_key(b.ctx(gid, rid, leaf, k),
+                        b.check_key(b.ctx(gid, rid, opened, leaf, k),
                                     (key[0:32], sc(key[32:64]), sc(key[64:96]))),
                         f"key proof, voter {v} slot {k}")
             for k in range(slots):
                 ys = b.y_values(keys, k)
                 for v, leaf in enumerate(case["leaves"]):
                     self.assertTrue(
-                        b.check_bit(b.ctx(gid, rid, leaf, k), keys[v][k], ys[v],
+                        b.check_bit(b.ctx(gid, rid, opened, leaf, k), keys[v][k], ys[v],
                                     ballots[v][k]),
                         f"bit proof, voter {v} slot {k}")
                 got = b.tally(
@@ -184,6 +186,7 @@ class TestBallotAndVetoVectors(unittest.TestCase):
                 continue
             gid = bytes.fromhex(case["group_id"])
             rid = bytes.fromhex(case["run_id"])
+            opened = case["opened"]
             xs, vs = [], []
             for v, hx in enumerate(case["keys"]):
                 raw = bytes.fromhex(hx)
@@ -191,7 +194,7 @@ class TestBallotAndVetoVectors(unittest.TestCase):
                 self.assertEqual(len(raw), 96)
                 xs.append(raw[0:32])
                 self.assertTrue(
-                    b.check_veto_key(b.ctx(gid, rid, case["leaves"][v], 0),
+                    b.check_veto_key(b.ctx(gid, rid, opened, case["leaves"][v], 0),
                                      (raw[0:32], sc(raw[32:64]), sc(raw[64:96]))),
                     f"veto key proof, voter {v}")
             ys = b.y_values([[x] for x in xs], 0)
@@ -201,7 +204,7 @@ class TestBallotAndVetoVectors(unittest.TestCase):
                 entry = (raw[0:32], sc(raw[32:64]), sc(raw[64:96]))
                 vs.append(raw[0:32])
                 self.assertTrue(
-                    b.check_veto(b.ctx(gid, rid, case["leaves"][v], 0), ys[v], entry),
+                    b.check_veto(b.ctx(gid, rid, opened, case["leaves"][v], 0), ys[v], entry),
                     f"veto proof, voter {v}")
             self.assertEqual(b.veto_result(vs), case["objected"])
             checked += 1
@@ -254,7 +257,8 @@ class TestDealVectors(unittest.TestCase):
         self.case = load("deal.json")[0]
         self.gid = bytes.fromhex(self.case["group_id"])
         self.rid = bytes.fromhex(self.case["run_id"])
-        self.rc = d.run_ctx(self.gid, self.rid)
+        self.opened = self.case["opened"]
+        self.rc = d.run_ctx(self.gid, self.rid, self.opened)
         self.m = struct.unpack(">H", bytes.fromhex(self.case["parameters"])[:2])[0]
 
     def test_the_framing_shows_the_file_predates_except_deals(self):
@@ -268,7 +272,7 @@ class TestDealVectors(unittest.TestCase):
         for v, hx in enumerate(self.case["keys"]):
             raw = bytes.fromhex(hx)
             self.assertTrue(
-                d.check_key(d.ctx(self.gid, self.rid, self.case["leaves"][v], 0, 0),
+                d.check_key(d.ctx(self.gid, self.rid, self.opened, self.case["leaves"][v], 0, 0),
                             (raw[0:32], sc(raw[32:64]), sc(raw[64:96]))),
                 f"deal key proof, participant {v}")
 
@@ -303,7 +307,7 @@ class TestDealVectors(unittest.TestCase):
             self.assertEqual(i, len(raw), "the shuffle body parses exactly")
             proof = dict(C=cs, Ch=ch, c=c, s1=s1, s2=s2, s3=s3, s4=s4, sh=sh, sp=sp)
             self.assertTrue(
-                d.check_shuffle(d.ctx(self.gid, self.rid, self.case["leaves"][v], 1, 0),
+                d.check_shuffle(d.ctx(self.gid, self.rid, self.opened, self.case["leaves"][v], 1, 0),
                                 self.rc, deck, out, pk, proof),
                 f"shuffle proof, participant {v}")
             deck = out

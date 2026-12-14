@@ -7,33 +7,35 @@ Chaum-Pedersen proofs, and decryption. Wire encoding is not covered.
 ponytail: reuses the ristretto255 ctypes helpers from ballot.py.
 """
 import ctypes
-import hashlib
 import random
 import struct
 
-from ballot import ID, L, G, _lib, add, base, mul, neg, rand_scalar, scalar_from_64, sub, vec
+from ballot import (
+    ID, L, G, _lib, add, base, hash_to_element, hash_to_scalar, mul, neg,
+    rand_scalar, scalar_from_64, sub, vec,
+)
+from commitreveal import expand_with_label
 
 PUBLIC = 0xFFFFFFFF
 
 
 def h2s(label, data):
-    return scalar_from_64(hashlib.sha512(b"MLS ZT deal " + label + data).digest())
+    return hash_to_scalar(b"deal-" + label, data)
 
 
 def h2e(label, data):
-    """RFC 9496 section 4.3.4 element derivation of SHA-512(prefix || label || data)."""
-    out = ctypes.create_string_buffer(32)
-    h = hashlib.sha512(b"MLS ZT deal " + label + data).digest()
-    assert _lib.crypto_core_ristretto255_from_hash(out, h) == 0
-    return out.raw
+    return hash_to_element(b"deal-" + label, data)
 
 
-def run_ctx(group_id, run_id):
-    return vec(group_id) + vec(run_id)
+def run_ctx(group_id, run_id, opened):
+    """The draft's RunCtx. Without opened, a reused run_id would give the
+    new run the ended run's card encodings and generators, so its starting
+    deck would be the same deck."""
+    return vec(group_id) + vec(run_id) + struct.pack(">Q", opened)
 
 
-def ctx(group_id, run_id, leaf, rnd, index):
-    return run_ctx(group_id, run_id) + struct.pack(">III", leaf, rnd, index)
+def ctx(group_id, run_id, opened, leaf, rnd, index):
+    return run_ctx(group_id, run_id, opened) + struct.pack(">III", leaf, rnd, index)
 
 
 def u32(i):
@@ -192,12 +194,12 @@ def key_commit(rc, e, K):
     """KeyCommit(e, K): what a generator publishes so the complement can
     check it was all sent the same key.
 
-    This and the three helpers below are the draft's Hash(label, data),
-    which follows the MLS cipher suite and so is SHA-256 for suites 1 and
-    3. h2s and h2e above are SHA-512 instead, because RFC 9380 fixes that
-    with the curve: the ristretto255 suite ID is XMD:SHA-512.
+    This and the three below are ExpandWithLabel keyed by the secret, not
+    a hash of a label and its arguments: the KDF length-prefixes both its
+    label and its context, so no label can be read as the start of another
+    and no argument as the end of the one before it.
     """
-    return hashlib.sha256(b"MLS ZT deal exclusion" + rc + u32(e) + K).digest()[:32]
+    return expand_with_label(K, b"zt deal exclusion", rc + u32(e), 32)
 
 
 def seal_key_nonce(rc, e, K, leaf, rnd, index, nk=16, nn=12):
@@ -208,11 +210,11 @@ def seal_key_nonce(rc, e, K, leaf, rnd, index, nk=16, nn=12):
     key that seals many shares never repeats a nonce. nk and nn default to
     AES-128-GCM, the AEAD of MLS cipher suite 1.
     """
-    base_ = rc + u32(e) + K
-    key = hashlib.sha256(b"MLS ZT deal seal key" + base_).digest()[:nk]
-    nonce = hashlib.sha256(
-        b"MLS ZT deal seal nonce" + base_ + u32(leaf) + u32(rnd) + u32(index)
-    ).digest()[:nn]
+    base_ = rc + u32(e)
+    key = expand_with_label(K, b"zt deal seal key", base_, nk)
+    nonce = expand_with_label(
+        K, b"zt deal seal nonce", base_ + u32(leaf) + u32(rnd) + u32(index), nn
+    )
     return key, nonce
 
 
@@ -369,14 +371,15 @@ def combine_contributions(cts):
 def faction_key(rc, element):
     """The AEAD key a participant derives from an element it decrypted.
 
-    The label is fixed at "faction key" because readers and writers must
-    derive the same key from the same element: a caller-chosen label is how
-    the two ends drift apart.
+    The label is fixed because readers and writers must derive the same key
+    from the same element: a caller-chosen label is how the two ends drift
+    apart.
     """
-    return hashlib.sha256(b"MLS ZT deal faction key" + rc + element).digest()[:16]
+    return expand_with_label(element, b"zt faction key", rc, 16)
 
 
-def post_nonce(rc, slot):
-    """The AEAD nonce for the post in one slot. One nonce per slot, so two
-    participants sharing a write element never repeat one."""
-    return hashlib.sha256(b"MLS ZT deal faction nonce" + rc + u32(slot)).digest()[:12]
+def post_nonce(rc, slot, element):
+    """The AEAD nonce for the post in one slot. Keyed by the same element as
+    the key, so one nonce per slot is enough: two participants sharing a
+    write element never repeat one."""
+    return expand_with_label(element, b"zt faction nonce", rc + u32(slot), 12)

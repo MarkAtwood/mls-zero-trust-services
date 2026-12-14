@@ -6,7 +6,13 @@ All byte strings are hex.
 The commitments and signed contents bind the epoch the run opened in,
 `opened` (uint64), right after `run_id`: in RunCommitmentInput,
 RunCommitmentTBS, PkSignedTBS and PkSealInput, as the core draft gives
-them.
+them. RunCtx and ProofContext bind it too, so the proofs in
+`ballot.json` and `deal.json` are fresh even against a reused `run_id`.
+
+Hashing to the group is `hash_to_curve` and `hash_to_field` of RFC 9380
+under a fixed domain separation tag per use,
+`MLS-ZT-v1-<label>-with-<suite ID>`, not a bare SHA-512 of a label and a
+message; the key and nonce derivations are ExpandWithLabel.
 
 | File | Covers |
 |------|--------|
@@ -31,18 +37,14 @@ as a note:
 | `deal.json` | the round 0 key proofs and all three shuffle proofs |
 | `pk-run.json` | nothing yet: it is signature material, which `ref/` does not cover |
 
-Two things these replays settled, each of which had been written down
-here and left:
+A round trip agrees with itself on whatever convention it picked, so a
+reference and a draft can disagree about an index, a label or a hash
+while every self-test on both sides passes. These vectors are the only
+thing in the repository that can tell the difference, which is why they
+are replayed rather than filed.
 
-The shuffle challenges u_j take uint32(j) for j = 1..m, as the draft
-says. `ref/deal.py` indexed them from 0 and so rejected every shuffle
-here. A round trip agrees with itself on either convention, so these
-vectors were the only thing that could tell the difference. The
-reference now matches the draft.
-
-`deal.json` predates the except-deal feature, which shows in its
-framing and not in its cryptography: its DealParameters is two bytes
-where the draft's is three, and its DealKey is 96 bytes where the
-draft's, carrying an empty exclusion-key vector, is 97. The proofs are
-unaffected and verify. A regenerated file would use the current
-framing.
+`deal.json` predates the except-deal feature, which shows in its framing
+and not in its cryptography: its DealParameters is two bytes where the
+draft's is three, and its DealKey is 96 bytes where the draft's, carrying
+an empty exclusion-key vector, is 97. The proofs are unaffected and
+verify.

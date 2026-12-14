@@ -73,8 +73,53 @@ def sub(p, q):
 G = base(1)
 
 
+SUITE_ID = b"ristretto255_XMD:SHA-512_R255MAP_RO_"
+
+
+def dst(label):
+    """The draft's domain separation tag: fixed ASCII, nothing a member
+    chooses, so it never reaches RFC 9380's oversize-tag rule."""
+    return b"MLS-ZT-v1-" + label + b"-with-" + SUITE_ID
+
+
+def expand_message_xmd(msg, tag, length):
+    """RFC 9380 section 5.3.1, XMD with SHA-512, which is what the
+    ristretto255 suite ID names."""
+    assert len(tag) <= 255
+    b_in, s_in = 64, 128
+    ell = -(-length // b_in)
+    tag_prime = tag + bytes([len(tag)])
+    b_0 = hashlib.sha512(
+        bytes(s_in) + msg + length.to_bytes(2, "big") + b"\x00" + tag_prime
+    ).digest()
+    b_i = hashlib.sha512(b_0 + b"\x01" + tag_prime).digest()
+    out = b_i
+    for i in range(2, ell + 1):
+        b_i = hashlib.sha512(
+            bytes(a ^ b for a, b in zip(b_0, b_i)) + bytes([i]) + tag_prime
+        ).digest()
+        out += b_i
+    return out[:length]
+
+
+def hash_to_scalar(label, data):
+    """hash_to_field of RFC 9380 with m = 1, over the integers modulo the
+    group order. L = ceil((253 + 128) / 8) = 48 for ristretto255."""
+    return int.from_bytes(expand_message_xmd(data, dst(label), 48), "big") % L
+
+
+def hash_to_element(label, data):
+    """hash_to_curve of RFC 9380 for ristretto255: the one-way map applied
+    to 64 bytes of expand_message_xmd, not to a bare SHA-512."""
+    import ctypes
+    out = ctypes.create_string_buffer(32)
+    h = expand_message_xmd(data, dst(label), 64)
+    assert _lib.crypto_core_ristretto255_from_hash(out, h) == 0
+    return out.raw
+
+
 def h2s(label, data):
-    return scalar_from_64(hashlib.sha512(b"MLS ZT ballot " + label + data).digest())
+    return hash_to_scalar(b"ballot-" + label, data)
 
 
 def vec(b):
@@ -86,8 +131,12 @@ def vec(b):
     return struct.pack(">H", 0x4000 | n) + b
 
 
-def ctx(group_id, run_id, leaf, slot):
-    return vec(group_id) + vec(run_id) + struct.pack(">IB", leaf, slot)
+def ctx(group_id, run_id, opened, leaf, slot):
+    """The draft's ProofContext. opened is the epoch of the run's
+    PkRunState: a run_id may be reused once its run has ended, so without
+    it every proof context of the ended run would be one of the new
+    run's."""
+    return vec(group_id) + vec(run_id) + struct.pack(">QIB", opened, leaf, slot)
 
 
 # --- round 0 -----------------------------------------------------------------
@@ -180,7 +229,7 @@ def tally(Bs_by_voter, k):
 # --- anonymous veto (profile 4) ----------------------------------------------
 
 def vh2s(label, data):
-    return scalar_from_64(hashlib.sha512(b"MLS ZT veto " + label + data).digest())
+    return hash_to_scalar(b"veto-" + label, data)
 
 
 def make_veto_key(c_):

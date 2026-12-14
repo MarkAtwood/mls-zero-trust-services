@@ -22,7 +22,8 @@ import deal as d
 import standing as st
 
 GID, RID = b"group", b"bench"
-RC = d.run_ctx(GID, RID)
+OPENED = 7   # the epoch the run opened in, as the vectors have it
+RC = d.run_ctx(GID, RID, OPENED)
 MODULES = (b, d, st)
 NAMES = ("mul", "base", "add", "sub", "neg")
 
@@ -137,7 +138,7 @@ def bench_ballot(n=8, m=5):
     for i in range(n):
         row_x, row_k = [], []
         for k in range(m):
-            x, key = b.make_key(b.ctx(GID, RID, i, k))
+            x, key = b.make_key(b.ctx(GID, RID, OPENED, i, k))
             row_x.append(x)
             row_k.append(key[0])
         xs.append(row_x)
@@ -147,41 +148,41 @@ def bench_ballot(n=8, m=5):
     v = [int(k == 2) for k in range(m)]
 
     def prove():
-        es = [b.make_bit(b.ctx(GID, RID, 0, k), xs[0][k], keys[0][k], Ys[k][0], v[k])
+        es = [b.make_bit(b.ctx(GID, RID, OPENED, 0, k), xs[0][k], keys[0][k], Ys[k][0], v[k])
               for k in range(m)]
         Bs = [e[0] for e in es]
-        pr = b.make_sum(b.ctx(GID, RID, 0, 255), xs[0], keys[0], myY, Bs)
+        pr = b.make_sum(b.ctx(GID, RID, OPENED, 0, 255), xs[0], keys[0], myY, Bs)
         return es, Bs, pr
     es, Bs, pr = prove()
 
     def check():
-        ok = all(b.check_bit(b.ctx(GID, RID, 0, k), keys[0][k], Ys[k][0], es[k])
+        ok = all(b.check_bit(b.ctx(GID, RID, OPENED, 0, k), keys[0][k], Ys[k][0], es[k])
                  for k in range(m))
-        return ok and b.check_sum(b.ctx(GID, RID, 0, 255), keys[0], myY, Bs, pr)
+        return ok and b.check_sum(b.ctx(GID, RID, OPENED, 0, 255), keys[0], myY, Bs, pr)
     record("2 ballot", f"one voter's ballot, {m} options", f"n={n} m={m}",
            prove, check, wire(es) + wire(pr))
 
 
 # ---------------------------------------------------------------- profile 4
 def bench_veto(n=8):
-    x, key = b.make_veto_key(b.ctx(GID, RID, 0, 0))
+    x, key = b.make_veto_key(b.ctx(GID, RID, OPENED, 0, 0))
     Xs = []
     for i in range(n):
-        xi, ki = b.make_veto_key(b.ctx(GID, RID, i, 0))
+        xi, ki = b.make_veto_key(b.ctx(GID, RID, OPENED, i, 0))
         Xs.append([ki[0] if i else key[0]])
     Y = b.y_values(Xs, 0)[0]
-    prove = lambda: b.make_veto(b.ctx(GID, RID, 0, 0), x, Y, [b"topic"])
+    prove = lambda: b.make_veto(b.ctx(GID, RID, OPENED, 0, 0), x, Y, [b"topic"])
     e = prove()
-    check = lambda: b.check_veto(b.ctx(GID, RID, 0, 0), Y, e)
+    check = lambda: b.check_veto(b.ctx(GID, RID, OPENED, 0, 0), Y, e)
     record("4 veto", "one participant's entry", f"n={n}", prove, check, wire(e))
 
 
 # ---------------------------------------------------------------- profile 3
 def bench_deal(m, n=4):
-    keys = [d.make_key(d.ctx(GID, RID, i, 0, 0)) for i in range(n)]
+    keys = [d.make_key(d.ctx(GID, RID, OPENED, i, 0, 0)) for i in range(n)]
     pk = d.msum(k[1][0] for k in keys)
     deck = [(b.ID, d.card(RC, k)) for k in range(m)]
-    c_ = d.ctx(GID, RID, 0, 1, 0)
+    c_ = d.ctx(GID, RID, OPENED, 0, 1, 0)
     out, proof = d.shuffle(c_, RC, deck, pk)
     record("3 deal: shuffle", f"re-encryption shuffle proof, {m} cards", f"m={m}",
            lambda: d.shuffle(c_, RC, deck, pk),
@@ -190,7 +191,7 @@ def bench_deal(m, n=4):
     if m == 52:
         A = out[0][0]
         y, Y = keys[0][0], keys[0][1][0]
-        cs_ = d.ctx(GID, RID, 0, 2, 0)
+        cs_ = d.ctx(GID, RID, OPENED, 0, 2, 0)
         share = d.make_share(cs_, y, Y, A)
         record("3 deal: share", "one decryption share and its proof", "per card",
                lambda: d.make_share(cs_, y, Y, A),
@@ -199,16 +200,16 @@ def bench_deal(m, n=4):
 
 # ---------------------------------------------------------------- profile 5
 def bench_factions(m=5, n=5, elements=True):
-    keys = [d.make_key(d.ctx(GID, RID, i, 0, 0)) for i in range(n)]
+    keys = [d.make_key(d.ctx(GID, RID, OPENED, i, 0, 0)) for i in range(n)]
     pk = d.msum(k[1][0] for k in keys)
-    c_ = d.ctx(GID, RID, 0, 1, 0)
+    c_ = d.ctx(GID, RID, OPENED, 0, 1, 0)
     if elements:
         _, ct, pr = d.contribute_element(c_, pk)
         record("5 factions: element", "one secret element contribution", "per element",
                lambda: d.contribute_element(c_, pk),
                lambda: d.check_contribution(c_, pk, ct, pr), wire(ct) + wire(pr))
     deck = [[(b.ID, d.card(RC, 3 * k + j)) for j in range(3)] for k in range(m)]
-    cw = d.ctx(GID, RID, 0, 2, 0)
+    cw = d.ctx(GID, RID, OPENED, 0, 2, 0)
     out, proof = d.shuffle_w(cw, RC, deck, pk)
     record("5 factions: shuffle", f"width-3 shuffle proof, {m} cards", f"m={m}",
            lambda: d.shuffle_w(cw, RC, deck, pk),
@@ -233,12 +234,12 @@ def bench_card(m):
     n = 3
     keys = []
     for i in range(n):
-        y, k = d.make_key(d.ctx(GID, RID, i, 0, 0))
+        y, k = d.make_key(d.ctx(GID, RID, OPENED, i, 0, 0))
         keys.append((y, k[0]))
     pk = d.msum(Y for _, Y in keys)
     deck = [(b.ID, d.card(RC, k)) for k in range(m)]
     for i in range(n):
-        ci = d.ctx(GID, RID, i, 1, 0)
+        ci = d.ctx(GID, RID, OPENED, i, 1, 0)
         deck, _ = d.shuffle(ci, RC, deck, pk)
     q = 1
     A, B = deck[0]

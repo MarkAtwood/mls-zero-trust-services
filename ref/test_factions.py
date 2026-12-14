@@ -16,12 +16,14 @@ import struct
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import commitreveal as cr
 import deal as d  # noqa: E402
 from ballot import ID, L, add, base, mul, sub  # noqa: E402
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: E402
 
 GID, RID = b"group", b"run-factions"
-RC = d.run_ctx(GID, RID)
+OPENED = 7   # the epoch the run opened in, as the vectors have it
+RC = d.run_ctx(GID, RID, OPENED)
 
 # Five cards, and which secret element each reads with and writes under.
 # The spies share one element, so each opens the other's post. Merlin reads
@@ -43,8 +45,8 @@ def run(n=5, roles=None, read=None, write=None, nelem=NELEM):
 
     keys = []
     for i in range(n):
-        y, k = d.make_key(d.ctx(GID, RID, i, 0, 0))
-        assert d.check_key(d.ctx(GID, RID, i, 0, 0), k)
+        y, k = d.make_key(d.ctx(GID, RID, OPENED, i, 0, 0))
+        assert d.check_key(d.ctx(GID, RID, OPENED, i, 0, 0), k)
         keys.append((y, k[0]))
     pk = d.msum(Y for _, Y in keys)
 
@@ -52,7 +54,7 @@ def run(n=5, roles=None, read=None, write=None, nelem=NELEM):
     for a in range(nelem):
         cts = []
         for i in range(n):
-            c_ = d.ctx(GID, RID, i, 1, a)
+            c_ = d.ctx(GID, RID, OPENED, i, 1, a)
             _, ct, pr = d.contribute_element(c_, pk)
             assert d.check_contribution(c_, pk, ct, pr)
             cts.append(ct)
@@ -64,7 +66,7 @@ def run(n=5, roles=None, read=None, write=None, nelem=NELEM):
         for k in range(n)
     ]
     for i in range(n):
-        c_ = d.ctx(GID, RID, i, 2, 0)
+        c_ = d.ctx(GID, RID, OPENED, i, 2, 0)
         new, proof = d.shuffle_w(c_, RC, deck, pk)
         assert d.check_shuffle_w(c_, RC, deck, new, pk, proof)
         deck = new
@@ -83,7 +85,7 @@ def run(n=5, roles=None, read=None, write=None, nelem=NELEM):
         key = d.faction_key(RC, hands[k][2])
         # The plaintext is empty: whether the post opens at all is the
         # whole of its content, and the slot it sits in names its author.
-        posts.append(AESGCM(key).encrypt(d.post_nonce(RC, k), b"", RC + d.u32(k)))
+        posts.append(AESGCM(key).encrypt(d.post_nonce(RC, k, hands[k][2]), b"", RC + d.u32(k)))
 
     seen = {}
     for k in range(n):
@@ -91,7 +93,7 @@ def run(n=5, roles=None, read=None, write=None, nelem=NELEM):
         found = []
         for j, post in enumerate(posts):
             try:
-                AESGCM(key).decrypt(d.post_nonce(RC, j), post, RC + d.u32(j))
+                AESGCM(key).decrypt(d.post_nonce(RC, j, hands[k][1]), post, RC + d.u32(j))
                 found.append(j)
             except Exception:
                 pass
@@ -149,19 +151,19 @@ class WidthShuffle(unittest.TestCase):
     these check that it does."""
 
     def deck(self, n=5, w=3):
-        keys = [d.make_key(d.ctx(GID, RID, i, 0, 0)) for i in range(3)]
+        keys = [d.make_key(d.ctx(GID, RID, OPENED, i, 0, 0)) for i in range(3)]
         pk = d.msum(k[1][0] for k in keys)
         return pk, [[(ID, d.card(RC, i * w + c)) for c in range(w)] for i in range(n)]
 
     def test_an_honest_width_three_shuffle_verifies(self):
         pk, deck = self.deck()
-        c_ = d.ctx(GID, RID, 0, 2, 0)
+        c_ = d.ctx(GID, RID, OPENED, 0, 2, 0)
         out, proof = d.shuffle_w(c_, RC, deck, pk)
         self.assertTrue(d.check_shuffle_w(c_, RC, deck, out, pk, proof))
 
     def test_swapping_one_component_between_two_cards_is_caught(self):
         pk, deck = self.deck()
-        c_ = d.ctx(GID, RID, 0, 2, 0)
+        c_ = d.ctx(GID, RID, OPENED, 0, 2, 0)
         out, proof = d.shuffle_w(c_, RC, deck, pk)
         bad = [list(card) for card in out]
         bad[0][1], bad[2][1] = bad[2][1], bad[0][1]
@@ -172,7 +174,7 @@ class WidthShuffle(unittest.TestCase):
         commits to one permutation and applies another to a component, which
         would deal a player one card's role and another card's key."""
         pk, deck = self.deck()
-        c_ = d.ctx(GID, RID, 0, 2, 0)
+        c_ = d.ctx(GID, RID, OPENED, 0, 2, 0)
         n = len(deck)
         rng = random.SystemRandom()
         committed = list(range(n))
@@ -240,18 +242,18 @@ class WidthShuffle(unittest.TestCase):
 
 class SecretElements(unittest.TestCase):
     def test_a_contribution_proves_knowledge_of_what_it_encrypts(self):
-        keys = [d.make_key(d.ctx(GID, RID, i, 0, 0)) for i in range(3)]
+        keys = [d.make_key(d.ctx(GID, RID, OPENED, i, 0, 0)) for i in range(3)]
         pk = d.msum(k[1][0] for k in keys)
-        c_ = d.ctx(GID, RID, 0, 1, 0)
+        c_ = d.ctx(GID, RID, OPENED, 0, 1, 0)
         _, ct, pr = d.contribute_element(c_, pk)
         self.assertTrue(d.check_contribution(c_, pk, ct, pr))
         bad = (add(ct[0], base(1)), ct[1])
         self.assertFalse(d.check_contribution(c_, pk, bad, pr))
 
     def test_the_element_is_the_sum_of_the_contributions(self):
-        keys = [d.make_key(d.ctx(GID, RID, i, 0, 0)) for i in range(3)]
+        keys = [d.make_key(d.ctx(GID, RID, OPENED, i, 0, 0)) for i in range(3)]
         pk = d.msum(k[1][0] for k in keys)
-        parts = [d.contribute_element(d.ctx(GID, RID, i, 1, 0), pk) for i in range(3)]
+        parts = [d.contribute_element(d.ctx(GID, RID, OPENED, i, 1, 0), pk) for i in range(3)]
         ct = d.combine_contributions([ct for _, ct, _ in parts])
         M = sub(ct[1], d.msum(mul(y, ct[0]) for y, _ in [(k[0], k[1][0]) for k in keys]))
         self.assertEqual(M, d.msum(base(x) for x, _, _ in parts))
@@ -261,9 +263,9 @@ class SecretElements(unittest.TestCase):
         # element is not a value any single participant can compute. That
         # is the whole reason it can serve as a faction key when a public
         # card encoding cannot.
-        keys = [d.make_key(d.ctx(GID, RID, i, 0, 0)) for i in range(3)]
+        keys = [d.make_key(d.ctx(GID, RID, OPENED, i, 0, 0)) for i in range(3)]
         pk = d.msum(k[1][0] for k in keys)
-        parts = [d.contribute_element(d.ctx(GID, RID, i, 1, 0), pk) for i in range(3)]
+        parts = [d.contribute_element(d.ctx(GID, RID, OPENED, i, 1, 0), pk) for i in range(3)]
         ct = d.combine_contributions([ct for _, ct, _ in parts])
         M = sub(ct[1], d.msum(mul(y, ct[0]) for y, _ in [(k[0], k[1][0]) for k in keys]))
         for x, _, _ in parts:
@@ -282,19 +284,19 @@ class TestTheProofContextNamesTheRoundItIsIn(unittest.TestCase):
     """
 
     def test_the_shuffle_sits_in_round_two_and_the_elements_in_round_one(self):
-        element_ctx = d.ctx(GID, RID, 0, 1, 0)
-        shuffle_ctx = d.ctx(GID, RID, 0, 2, 0)
+        element_ctx = d.ctx(GID, RID, OPENED, 0, 1, 0)
+        shuffle_ctx = d.ctx(GID, RID, OPENED, 0, 2, 0)
         self.assertNotEqual(element_ctx, shuffle_ctx)
-        self.assertEqual(shuffle_ctx, d.run_ctx(GID, RID) + struct.pack(">III", 0, 2, 0))
+        self.assertEqual(shuffle_ctx, d.run_ctx(GID, RID, OPENED) + struct.pack(">III", 0, 2, 0))
 
     def test_the_shuffle_context_matches_no_element_context(self):
         """What a wrong round number would cost: the round-1 contexts are
         taken, one per element, so a shuffle labelled round 1 collides with
         the contribution at index 0."""
-        shuffle_ctx = d.ctx(GID, RID, 0, 2, 0)
+        shuffle_ctx = d.ctx(GID, RID, OPENED, 0, 2, 0)
         for a in range(8):
-            self.assertNotEqual(shuffle_ctx, d.ctx(GID, RID, 0, 1, a))
-        self.assertEqual(d.ctx(GID, RID, 0, 1, 0), d.ctx(GID, RID, 0, 1, 0))
+            self.assertNotEqual(shuffle_ctx, d.ctx(GID, RID, OPENED, 0, 1, a))
+        self.assertEqual(d.ctx(GID, RID, OPENED, 0, 1, 0), d.ctx(GID, RID, OPENED, 0, 1, 0))
 
 
 class TestTheRoundFourLabels(unittest.TestCase):
@@ -310,13 +312,14 @@ class TestTheRoundFourLabels(unittest.TestCase):
         element = d.card(RC, 0)
         self.assertEqual(
             d.faction_key(RC, element),
-            hashlib.sha256(b"MLS ZT deal faction key" + RC + element).digest()[:16],
+            cr.expand_with_label(element, b"zt faction key", RC, 16),
         )
 
     def test_the_nonce_label_is_the_drafts(self):
+        element = d.card(RC, 0)
         self.assertEqual(
-            d.post_nonce(RC, 3),
-            hashlib.sha256(b"MLS ZT deal faction nonce" + RC + d.u32(3)).digest()[:12],
+            d.post_nonce(RC, 3, element),
+            cr.expand_with_label(element, b"zt faction nonce", RC + d.u32(3), 12),
         )
 
     def test_a_reader_and_a_writer_derive_one_key_from_one_element(self):
@@ -327,4 +330,12 @@ class TestTheRoundFourLabels(unittest.TestCase):
         self.assertNotEqual(d.faction_key(RC, shared), d.faction_key(RC, other))
 
     def test_each_slot_gets_its_own_nonce(self):
-        self.assertNotEqual(d.post_nonce(RC, 0), d.post_nonce(RC, 1))
+        shared = d.card(RC, 1)
+        self.assertNotEqual(d.post_nonce(RC, 0, shared), d.post_nonce(RC, 1, shared))
+
+    def test_two_elements_never_share_a_key_or_a_nonce(self):
+        """The nonce is keyed by the element too, so one nonce per slot is
+        enough: no two writers reuse a (key, nonce) pair."""
+        a, z = d.card(RC, 1), d.card(RC, 2)
+        self.assertNotEqual(d.faction_key(RC, a), d.faction_key(RC, z))
+        self.assertNotEqual(d.post_nonce(RC, 0, a), d.post_nonce(RC, 0, z))

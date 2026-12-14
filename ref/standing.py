@@ -10,26 +10,20 @@ unnecessary. Wire encoding is not covered.
 
 ponytail: reuses the ristretto255 ctypes helpers from ballot.py.
 """
-import hashlib
 
-from ballot import ID, L, add, base, mul, neg, rand_scalar, scalar_from_64, sub
+from ballot import (
+    ID, L, add, base, hash_to_element, hash_to_scalar, mul, neg, rand_scalar, sub,
+)
 
 
 def h2s(label, data):
-    return scalar_from_64(hashlib.sha512(b"MLS ZT standing " + label + data).digest())
+    return hash_to_scalar(b"standing-" + label, data)
 
 
 def h2e(label, data):
     """The second generator, by hashing, so no member knows its discrete
     logarithm with respect to G."""
-    import ctypes
-
-    from ballot import _lib
-
-    out = ctypes.create_string_buffer(32)
-    h = hashlib.sha512(b"MLS ZT standing " + label + data).digest()
-    assert _lib.crypto_core_ristretto255_from_hash(out, h) == 0
-    return out.raw
+    return hash_to_element(b"standing-" + label, data)
 
 
 def u32(i):

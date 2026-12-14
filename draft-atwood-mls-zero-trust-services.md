@@ -826,9 +826,29 @@ suite's own hash for the NIST curves, where the two coincide. A group on
 cipher suite 0x0001 or 0x0003 therefore hashes to the group with
 SHA-512 while its cipher suite hash is SHA-256.
 
-Each run uses its own domain separation tag, derived from group_id, the
-component ID and run_id, so a point or scalar derived for one run cannot
-be replayed in another.
+Each use takes its own domain separation tag:
+
+~~~
+DST = "MLS-ZT-v1-" || Label || "-with-" || SuiteID
+~~~
+
+where Label is the ASCII label given where the value is derived, such as
+"deal-card" or "ballot-bit", and SuiteID is the suite ID {{RFC9380}}
+gives for the curve. The tag is a fixed ASCII string. It carries no
+group_id, no run_id and nothing else a member chooses, so it cannot
+exceed the 255 bytes `expand_message` allows and never reaches the
+oversize-tag rule of {{Section 5.3.3 of RFC9380}}. What separates one
+run from another is carried in the message instead, which is where a
+variable-length value belongs: RunCtx ({{deal}}) does that for every
+derivation in a run, and it binds the epoch the run opened in, so a
+value derived in one run is derived in no other even if a later run
+reuses its run_id.
+
+Putting the label in the tag rather than in front of the message is what
+makes the derivation unambiguous. `expand_message` appends the tag's
+length to it, so no label can be read as the start of another; a label
+concatenated onto the message has no such protection, and a later label
+that extends an existing one would silently collide with it.
 
 A profile is specified once and holds in any of these groups. Nothing in
 a profile depends on the curve: the proofs are sigma protocols over a
@@ -1308,16 +1328,17 @@ opaque Scalar[Ns];
 struct {
     opaque group_id<V>;
     opaque run_id<V>;
+    uint64 opened;           /* epoch of the run's PkRunState */
     uint32 leaf_index;
     uint8 slot;              /* 255 for the sum proof */
 } ProofContext;
 ~~~
 
 HashToScalar is that of {{group}}, which takes it from {{RFC9380}} for
-the cipher suite's curve, with the ASCII string "MLS ZT ballot "
-prefixed to the label so that a value derived for this profile is
-derived for no other. Below, "||" is concatenation, and ctx is the
-serialized ProofContext of the prover for the slot in question.
+the cipher suite's curve. Every label in this profile takes the prefix
+"ballot-", so that the domain separation tag of a value derived here
+names this profile and no other. Below, "||" is concatenation, and ctx
+is the serialized ProofContext of the prover for the slot in question.
 
 Voters are numbered 0 to n-1 by their position in the participants
 vector.
@@ -1468,8 +1489,8 @@ objection it exists to find.
 
 ## Notation
 
-As in {{ballot}}, except that HashToScalar uses the prefix
-"MLS ZT veto ", and every proof context has slot 0.
+As in {{ballot}}, except that every label takes the prefix "veto-"
+rather than "ballot-", and every proof context has slot 0.
 
 ## Round 0: Keys
 
@@ -1584,13 +1605,19 @@ opaque Scalar[Ns];
 The run context is
 
 ~~~
-RunCtx = group_id || run_id
+RunCtx = group_id || run_id || uint64(opened)
 ~~~
 
-with each field encoded as `opaque<V>`. HashToScalar and HashToElement
-are those of {{group}}, which takes them from {{RFC9380}} for the cipher
-suite's curve, with "MLS ZT deal " prefixed to the label so that a value
-derived for this profile is derived for no other. uint32(i) is i as 4
+with group_id and run_id each encoded as `opaque<V>`, and opened the
+epoch of the run's PkRunState. A run_id may be reused once its run has
+ended, so without the epoch the card encodings, the generators and every
+proof context of the ended run would be those of the new one: its
+starting deck would be the same deck, and a participant could replay the
+shuffle it published before. The epoch makes every value in a run fresh.
+HashToScalar and HashToElement are those of {{group}}, which takes them
+from {{RFC9380}} for the cipher suite's curve. Every label in this
+profile takes the prefix "deal-", so that the domain separation tag of a
+value derived here names this profile and no other. uint32(i) is i as 4
 bytes in network byte order.
 
 A proof context for the participant at leaf index l, in round t, about
@@ -1624,27 +1651,30 @@ The exclusion key of the participant at leaf index e is a random
 commitment, and the key and nonce that seal a share under it, are:
 
 ~~~
-base  = RunCtx || uint32(e) || K
+base  = RunCtx || uint32(e)
 
-KeyCommit(e, K) = Hash("exclusion", base)[0..31]
-key             = Hash("seal key", base)[0..Nk-1]
-nonce           = Hash("seal nonce", base || uint32(l) ||
-                       uint32(t) || uint32(x))[0..Nn-1]
+KeyCommit(e, K) = ExpandWithLabel(K, "zt deal exclusion", base, 32)
+key             = ExpandWithLabel(K, "zt deal seal key", base, Nk)
+nonce           = ExpandWithLabel(K, "zt deal seal nonce",
+                                  base || uint32(l) || uint32(t) ||
+                                  uint32(x), Nn)
 ~~~
 
-Here Hash(label, data) is the hash function of the group's cipher suite
-over "MLS ZT deal ", the label and data, concatenated; its output is at
-least 32 bytes in every suite, which covers each truncation above. This
-is the cipher suite's hash and not the one HashToElement uses: {{group}}
-takes that from the suite ID of {{RFC9380}}, which fixes it with the
-curve. A group on cipher suite 0x0001 or 0x0003 therefore hashes to the
-group with SHA-512 and derives the keys above with SHA-256. Nk and Nn
-are the key and nonce sizes of the AEAD of the group's cipher suite; and
-l, t and x are the leaf index, round and item index of the share being
-sealed, as in its proof context, so that no nonce is used twice. Sealing
-a DealShare under K_e encrypts its serialization with that AEAD, that
-key and that nonce, with the share's proof context as additional
-authenticated data.
+ExpandWithLabel is that of the group's cipher suite
+({{Section 8 of RFC9420}}), keyed by the exclusion key itself. It is
+used here rather than a hash of a label and its arguments because it
+already length-prefixes its label and its context, so no label can be
+read as the start of another and no argument can be read as the end of
+the one before it. KeyCommit binds K under the collision resistance of
+that KDF, which is what a complement member checks before using a key
+it was sent.
+
+Nk and Nn are the key and nonce sizes of the AEAD of the group's cipher
+suite; and l, t and x are the leaf index, round and item index of the
+share being sealed, as in its proof context, so that no nonce is used
+twice. Sealing a DealShare under K_e encrypts its serialization with
+that AEAD, that key and that nonce, with the share's proof context as
+additional authenticated data.
 
 ## Round 0: Keys
 
@@ -2294,11 +2324,15 @@ For a participant whose slot in this round is slot and whose write
 element is E:
 
 ~~~
-key   = Hash("faction key", RunCtx || E)[0..Nk-1]
-nonce = Hash("faction nonce", RunCtx || uint32(slot))[0..Nn-1]
+key   = ExpandWithLabel(E, "zt faction key", RunCtx, Nk)
+nonce = ExpandWithLabel(E, "zt faction nonce",
+                        RunCtx || uint32(slot), Nn)
 aad   = RunCtx || uint32(slot)
 post  = AEAD(key, nonce, aad, empty)
 ~~~
+
+ExpandWithLabel is that of the group's cipher suite, keyed by the
+element E itself, as in {{deal}}.
 
 The plaintext is empty because whether a post opens at all is the whole
 of its content, and the slot it sits in already names the participant
@@ -2414,10 +2448,10 @@ The group is that of {{group}}, chosen by the group's MLS cipher suite,
 with Element and Scalar as {{deal}} defines them.
 
 HashToScalar and HashToElement are those of {{group}}, which takes them
-from {{RFC9380}} for the cipher suite's curve, with "MLS ZT standing "
-prefixed to the label so that a value derived for this component is
-derived for no other. uint32(i) and uint64(i) are i in network byte
-order.
+from {{RFC9380}} for the cipher suite's curve. Every label in this
+component takes the prefix "standing-", so that the domain separation
+tag of a value derived here names this component and no other.
+uint32(i) and uint64(i) are i in network byte order.
 
 The commitment generators for a value are G, the group generator, and
 
@@ -3369,12 +3403,17 @@ Why the signature key is recorded at open:
 : Leaf indices are reused after a member is removed. Recording the key
   ties each slot to the member who held it when the run opened.
 
-Why commitments and signatures bind the open epoch:
+Why commitments, signatures and proof contexts bind the open epoch:
 : A run_id can be reused once its run ends. Without the epoch, a
   signed commitment from the ended run would verify in the new run, so
   a participant could replay another participant's old commitment and
-  then choose its own value knowing the value behind it. With the
-  epoch bound, it does not verify in a run opened in a later epoch.
+  then choose its own value knowing the value behind it. The same
+  argument reaches the proofs, which is why RunCtx and ProofContext
+  carry the epoch as well: a deal's card encodings and generators come
+  from RunCtx alone, so without it a reused run_id would deal from the
+  very same starting deck, and a participant could republish the
+  shuffle it published before. With the epoch bound, nothing from the
+  ended run is a value of the new one.
 
 Why the output does not mix in the MLS exporter:
 : Any key schedule value of the completing epoch is chosen by the
