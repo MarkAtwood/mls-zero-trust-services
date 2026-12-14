@@ -190,8 +190,14 @@ def decrypt(B, Ds, rc, m):
 
 def key_commit(rc, e, K):
     """KeyCommit(e, K): what a generator publishes so the complement can
-    check it was all sent the same key."""
-    return hashlib.sha512(b"MLS ZT deal exclusion" + rc + u32(e) + K).digest()[:32]
+    check it was all sent the same key.
+
+    This and the three helpers below are the draft's Hash(label, data),
+    which follows the MLS cipher suite and so is SHA-256 for suites 1 and
+    3. h2s and h2e above are SHA-512 instead, because RFC 9380 fixes that
+    with the curve: the ristretto255 suite ID is XMD:SHA-512.
+    """
+    return hashlib.sha256(b"MLS ZT deal exclusion" + rc + u32(e) + K).digest()[:32]
 
 
 def seal_key_nonce(rc, e, K, leaf, rnd, index, nk=16, nn=12):
@@ -203,8 +209,8 @@ def seal_key_nonce(rc, e, K, leaf, rnd, index, nk=16, nn=12):
     AES-128-GCM, the AEAD of MLS cipher suite 1.
     """
     base_ = rc + u32(e) + K
-    key = hashlib.sha512(b"MLS ZT deal seal key" + base_).digest()[:nk]
-    nonce = hashlib.sha512(
+    key = hashlib.sha256(b"MLS ZT deal seal key" + base_).digest()[:nk]
+    nonce = hashlib.sha256(
         b"MLS ZT deal seal nonce" + base_ + u32(leaf) + u32(rnd) + u32(index)
     ).digest()[:nn]
     return key, nonce
@@ -362,10 +368,10 @@ def combine_contributions(cts):
 
 def faction_key(label, rc, element):
     """The AEAD key a participant derives from an element it decrypted."""
-    return hashlib.sha512(b"MLS ZT deal " + label + rc + element).digest()[:16]
+    return hashlib.sha256(b"MLS ZT deal " + label + rc + element).digest()[:16]
 
 
 def post_nonce(rc, slot):
     """The AEAD nonce for the post in one slot. One nonce per slot, so two
     participants sharing a write element never repeat one."""
-    return hashlib.sha512(b"MLS ZT deal post nonce" + rc + u32(slot)).digest()[:12]
+    return hashlib.sha256(b"MLS ZT deal post nonce" + rc + u32(slot)).digest()[:12]

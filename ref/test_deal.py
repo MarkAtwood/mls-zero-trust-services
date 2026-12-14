@@ -2,6 +2,7 @@
 
 Run: python3 -I -m unittest discover -s ref
 """
+import hashlib
 import os
 import sys
 import unittest
@@ -261,3 +262,56 @@ class Pass(unittest.TestCase):
         c_ = d.ctx(GID, RID, q, 3, 0)
         sh = d.make_share(c_, keys[q][0], keys[q][1], A0)
         self.assertFalse(d.check_share(c_, keys[q][1], A1, sh))
+
+
+class TestWhichHashGoesWhere(unittest.TestCase):
+    """Two hashes, and the draft says which belongs where.
+
+    Hashing to the group follows RFC 9380, whose ristretto255 suite ID is
+    XMD:SHA-512, and that is fixed with the curve. Everything else follows
+    the MLS cipher suite, which for suites 1 and 3 is SHA-256. The two
+    differ for exactly these suites, so a single hash used throughout would
+    pass every round-trip test in this file while contradicting the draft.
+    """
+
+    def test_hashing_to_the_group_uses_the_rfc_9380_suite_hash(self):
+        label, data = b"card", b"\x00\x01\x02"
+        self.assertEqual(
+            d.h2s(label, data),
+            d.scalar_from_64(
+                hashlib.sha512(b"MLS ZT deal " + label + data).digest()
+            ),
+        )
+
+    def test_the_components_own_hash_follows_the_cipher_suite(self):
+        K = bytes(range(32))
+        self.assertEqual(
+            d.key_commit(RC, 3, K),
+            hashlib.sha256(b"MLS ZT deal exclusion" + RC + d.u32(3) + K).digest()[:32],
+        )
+        key, nonce = d.seal_key_nonce(RC, 3, K, 1, 2, 0)
+        base_ = RC + d.u32(3) + K
+        self.assertEqual(
+            key, hashlib.sha256(b"MLS ZT deal seal key" + base_).digest()[:16]
+        )
+        self.assertEqual(
+            nonce,
+            hashlib.sha256(
+                b"MLS ZT deal seal nonce" + base_ + d.u32(1) + d.u32(2) + d.u32(0)
+            ).digest()[:12],
+        )
+
+    def test_the_two_hashes_are_not_the_same_hash(self):
+        K = bytes(range(32))
+        self.assertNotEqual(
+            d.key_commit(RC, 3, K),
+            hashlib.sha512(b"MLS ZT deal exclusion" + RC + d.u32(3) + K).digest()[:32],
+        )
+
+    def test_every_truncation_fits_the_shortest_cipher_suite_hash(self):
+        """The draft claims the hash is at least 32 bytes in every suite, so
+        that KeyCommit's 32 and the largest AEAD key both fit. SHA-256 is the
+        shortest of them and is exactly 32."""
+        self.assertEqual(hashlib.sha256().digest_size, 32)
+        key, _ = d.seal_key_nonce(RC, 0, bytes(32), 0, 0, 0, nk=32)
+        self.assertEqual(len(key), 32)

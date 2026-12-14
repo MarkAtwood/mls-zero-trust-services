@@ -224,19 +224,18 @@ at all. None of the three needs a change to MLS.
 
 # Introduction
 
-
 An MLS group {{RFC9420}} gives its members confidential, authenticated
 messages and agreement on group state. It does not give them a party
 they all trust to compute something on their behalf.
 
 Many common services need such a party. Examples are choosing a
-committee or an audit sample, admitting a member by secret vote,
-asking whether anyone objects, computing an average salary without
-revealing any one salary, holding a security advisory under embargo,
-and approving an action only when k of n members agree. Games of
-chance need the same things. Today an application runs these on a
-server, and the members trust the server for the result. That trust contradicts the MLS threat model, in which
-the Delivery Service (DS) is untrusted {{RFC9750}}.
+committee or an audit sample, admitting a member by secret vote, asking
+whether anyone objects, computing an average salary without revealing
+any one salary, holding a security advisory under embargo, and approving
+an action only when k of n members agree. Games of chance need the same
+things. Today an application runs these on a server, and the members
+trust the server for the result. That trust contradicts the MLS threat
+model, in which the Delivery Service (DS) is untrusted {{RFC9750}}.
 
 Cryptographers have published protocols for most of these services
 over forty years, and few are deployed. The protocols assume an
@@ -249,18 +248,22 @@ choose or predict its result, and every member can check the result.
 It calls a service "serverless" when the group members run it over MLS
 with no extra infrastructure. {{model}} defines the model.
 
-This document specifies only what MLS needs: two application
+This document specifies only what MLS needs: three application
 components. The commit-reveal component ({{commit-reveal}}) fixes every
 participant's input before any is seen, and yields random output that
 no participant controls. The public key run component
 ({{building-blocks}}) carries rounds of signed contributions that every
 member checks, for services that need public key cryptography.
 
-Companion documents specify services on these components: shared
+The standing value component ({{component}}) holds a value belonging to
+one member that no other member can read, across as many epochs as the
+value lasts. It is not a run.
+
+The rest of this document specifies the services on them: shared
 randomness {{randomness}}, a secure sum {{sum}}, a boardroom secret
-ballot and an anonymous veto {{ballot}}, and shuffle and deal
-{{deal}}. Guides outside the IETF process describe further
-constructions.
+ballot and an anonymous veto {{ballot}}, shuffle and deal {{deal}}, and
+a hidden audience {{factions}}. Guides outside the IETF process describe
+further constructions.
 
 ## Why the MLS Exporter Is Not Enough
 
@@ -276,7 +279,6 @@ property. A shared random value that a member must not control needs
 input from every member that cares about the result.
 
 # Conventions and Definitions
-
 
 {::boilerplate bcp14-tagged}
 
@@ -301,7 +303,6 @@ Honest participant:
   secret.
 
 # Serverless Zero-Trust Services {#model}
-
 
 ## Trust Model
 
@@ -358,7 +359,6 @@ app_components component of the GroupContext
 the service lists the component ID in its LeafNode.
 
 # The Commit-Reveal Service {#commit-reveal}
-
 
 ## Overview
 
@@ -689,7 +689,6 @@ bias of {{abort-bias}}.
 
 # Randomness Services {#randomness}
 
-
 The commit-reveal component ({{commit-reveal}}) gives MLS group members a
 random output that no participant controls, if at least one
 participant is honest. This document specifies how to turn that output
@@ -697,7 +696,6 @@ into the values applications use: integers in a range, shuffled lists
 and public sortitions.
 
 ## Shared Randomness Beacon {#beacon}
-
 
 A commit-reveal run ({{commit-reveal}}) with max_value_length 0 is a
 randomness beacon. Its output is RunOutput, as {{output}} defines it,
@@ -726,7 +724,6 @@ L || uint32(i), and swap items i and j.
 
 ## Public Sortition
 
-
 To choose k of n candidates in public, such as a moderator, a speaker
 order or a jury, the group shuffles the candidate list with a beacon.
 The first k entries are chosen. The candidates need not be the
@@ -736,7 +733,6 @@ A draw whose result only the winner learns needs the shuffle and deal
 profile {{deal}}.
 
 ## Applications
-
 
 ### Committee and Jury Selection
 
@@ -779,7 +775,6 @@ reduces collisions. Members MUST NOT rely on it for security.
 
 # The Public Key Run Component {#building-blocks}
 
-
 Many services need more than hashing and signing. Their
 participants publish keys, ciphertexts and proofs, and every member must
 check each one before accepting the Commit that carries it. The
@@ -790,10 +785,11 @@ This document therefore defines a second component, the public key run
 component. It holds the round structure and the checks that the
 services share. Each service is a profile of it. A profile names its
 rounds and gives the check for each contribution. This keeps the number
-of component IDs at two, and the shared checks are written once.
+of component IDs down to one for every service that needs public key
+cryptography, and the shared checks are written once.
 
-This section specifies the component. Each profile is specified in
-its own document. {{iana}} lists them.
+This section specifies the component. The sections that follow specify
+its profiles, and {{iana}} lists them.
 
 ## The Group {#group}
 
@@ -823,9 +819,12 @@ document gives for the curve. HashToScalar is its `hash_to_field` with
 m = 1 and the target field taken as the integers modulo the group order
 q, not the curve's base field; a scalar reduced modulo the base field
 would be biased as a scalar and wrong for every proof here. Both use the
-`expand_message` variant of the suite ID, which is XMD with the cipher
-suite's hash for the Edwards and NIST curves except decaf448, where
-{{RFC9380}} specifies XOF with SHAKE256.
+`expand_message` variant the suite ID names, and that hash is fixed with
+the curve rather than taken from the cipher suite: XMD with SHA-512 for
+ristretto255, XOF with SHAKE256 for decaf448, and XMD with the cipher
+suite's own hash for the NIST curves, where the two coincide. A group on
+cipher suite 0x0001 or 0x0003 therefore hashes to the group with
+SHA-512 while its cipher suite hash is SHA-256.
 
 Each run uses its own domain separation tag, derived from group_id, the
 component ID and run_id, so a point or scalar derived for one run cannot
@@ -1118,14 +1117,11 @@ generator.
 
 # Secure Sum Profile {#sum}
 
-
 Groups often want a total or an average without anyone revealing their
 own number: salaries, ratings, availability. This document specifies a
 secure sum by additive secret sharing, as deployed for pay-gap studies
 {{BWWC}} and at scale for federated learning {{BONAWITZ}}. It runs as
 profile 1 of the public key run component ({{building-blocks}}).
-
-
 
 ## Function
 
@@ -1254,7 +1250,6 @@ entry k of every participant's total.
 
 # Boardroom Ballot Profile {#ballot}
 
-
 A small group often needs a secret vote with no one trusted to count
 it. The Open Vote Network {{OVNET}} is a two-round self-tallying
 protocol {{KY02}} that fits an MLS group: every message is public to
@@ -1265,8 +1260,6 @@ Often a group needs less than a tally. "Does anyone object?" needs only
 a yes or no, and an objector may not want to be known. The anonymous
 veto network {{AVNET}} answers that with the same two rounds. This
 document specifies it as profile 4.
-
-
 
 ## Function
 
@@ -1283,7 +1276,7 @@ Every round of this profile has a quorum of the number of participants:
 every participant contributes to every round.
 
 A ballot MUST NOT use a smaller quorum. A tally over some of the
-ballots is not the tally, so the exception of the core draft does not
+ballots is not the tally, so the exception of {{quorum}} does not
 apply, and a smaller quorum would let the DS choose whose vote counts.
 
 ~~~ tls-presentation
@@ -1292,11 +1285,11 @@ struct {
 } BallotParameters;
 ~~~
 
-options is from 1 to 32. With 1, the question is yes or no, and each
-voter casts one bit: 1 for yes. With m of 2 or more, each voter chooses
-exactly one of m options.
+options is m, the number of options, from 1 to 32. With m of 1, the
+question is yes or no, and each voter casts one bit: 1 for yes. With m
+of 2 or more, each voter chooses exactly one of m options.
 
-Let m' be the number of slots per voter: 1 if options is 1, else m.
+Let m' be the number of slots per voter: 1 if m is 1, else m.
 
 ## Notation
 
@@ -1458,8 +1451,6 @@ Otherwise it is the count for each option.
 
 # Anonymous Veto Profile {#veto}
 
-
-
 ## Function
 
 Participants learn whether at least one of them objected. They do not
@@ -1517,10 +1508,10 @@ objection makes S the identity only with negligible probability.
 
 # Shuffle and Deal Profile {#deal}
 
-
 Card games, secret sortition, Secret Santa and secret slot assignment
 all need a deck that no participant can see into, and cards that only
-their holders can read. This document specifies that as profile 3 of the public key run component ({{building-blocks}}).
+their holders can read. This document specifies that as profile 3 of the
+public key run component ({{building-blocks}}).
 
 Two games want the opposite of a private card. Hanabi and Indian Poker
 seat a card so that its holder is the one participant who cannot read
@@ -1528,8 +1519,6 @@ it. Others move a card between hands: Hearts passes three cards before
 play, and the player that passed them still knows what they were. Both
 are dealt by the same construction, and {{deals}} and {{pass}} specify
 them.
-
-
 
 ## Function
 
@@ -1594,10 +1583,11 @@ The run context is
 RunCtx = group_id || run_id
 ~~~
 
-with each field encoded as `opaque<V>`. HashToScalar and HashToElement are those of {{group}}, which takes them from
-{{RFC9380}} for the cipher suite's curve, with "MLS ZT deal " prefixed
-to the label so that a value derived for this profile is derived for no
-other. uint32(i) is i as 4 bytes in network byte order.
+with each field encoded as `opaque<V>`. HashToScalar and HashToElement
+are those of {{group}}, which takes them from {{RFC9380}} for the cipher
+suite's curve, with "MLS ZT deal " prefixed to the label so that a value
+derived for this profile is derived for no other. uint32(i) is i as 4
+bytes in network byte order.
 
 A proof context for the participant at leaf index l, in round t, about
 item index x, is:
@@ -1638,9 +1628,12 @@ nonce           = Hash("seal nonce", base || uint32(l) ||
                        uint32(t) || uint32(x))[0..Nn-1]
 ~~~
 
-Here Hash(label, data) is the SHA-512 hash of "MLS ZT deal ", the label
-and data, concatenated; Nk and Nn are the key and nonce sizes of the
-AEAD of the group's cipher suite; and l, t and x are the leaf index,
+Here Hash(label, data) is the hash function of the group's cipher suite
+over "MLS ZT deal ", the label and data, concatenated, so that this
+profile needs no hash its cipher suite has not already given it; its
+output is at least 32 bytes in every suite, which covers each truncation
+above. Nk and Nn are the key and nonce sizes of the AEAD of the group's
+cipher suite; and l, t and x are the leaf index,
 round and item index of the share being sealed, as in its proof
 context, so that no nonce is used twice. Sealing a DealShare under K_e
 encrypts its serialization with that AEAD, that key and that nonce,
@@ -1992,9 +1985,10 @@ that needs the passer to forget cannot have it from this profile.
 This profile does not make the choice of what to pass simultaneous.
 Every body in a pass round is in the group state as it arrives, so a
 participant that contributes later can see which positions it is being
-passed, and can unseal them, before choosing its own. A game that
-needs the choices to be simultaneous, as Hearts does, commits to its positions with the commit-reveal component
-({{commit-reveal}}) before the pass round, and the pass round then carries only the delivery.
+passed, and can unseal them, before choosing its own. A game that needs
+the choices to be simultaneous, as Hearts does, commits to its positions
+with the commit-reveal component ({{commit-reveal}}) before the pass
+round, and the pass round then carries only the delivery.
 
 ## Complaints {#complaints}
 
@@ -2050,7 +2044,6 @@ and the run ends anyway.
 
 # Hidden Audience Profile {#factions}
 
-
 A private deal sends a card to a participant the group can name. Some
 applications need the opposite: a message whose audience is a set the
 group must not be able to name, and whose members do not know each other
@@ -2071,7 +2064,8 @@ no new assumption: it deals every participant a key along with its role,
 arranging the deck so that the participants who must find each other are
 dealt the same key, and then has everyone publish one indistinguishable
 ciphertext under the key they were dealt. Whose ciphertext a participant
-can open is its audience. This document specifies that as profile 5 of the public key run component ({{building-blocks}}).
+can open is its audience. This document specifies that as profile 5 of
+the public key run component ({{building-blocks}}).
 
 The whole construction is the shuffle and deal of {{deal}} with three
 additions: a deck whose cards are tuples rather than single ciphertexts,
@@ -2079,14 +2073,12 @@ card values that no participant knows, and a round in which everybody
 posts. The shuffle proof, the deal and the key generation are those of
 {{deal}} unchanged.
 
-
-
 ## Notation
 
-The group is that of {{group}}, chosen by the group's MLS cipher suite. Element, Scalar,
-Hash, HashToScalar,
-HashToElement, RunCtx, the proof context ctx, Ciphertext, re-encryption
-and the card encoding M_k are those of {{deal}}.
+The group is that of {{group}}, chosen by the group's MLS cipher suite.
+Element, Scalar, Hash, HashToScalar, HashToElement, RunCtx, the proof
+context ctx, Ciphertext, re-encryption and the card encoding M_k are
+those of {{deal}}.
 
 Nk and Nn are the key and nonce sizes of the AEAD of the group's cipher
 suite.
@@ -2253,7 +2245,8 @@ Everything else is computed once and shared across the components: the
 permutation commitment C, the challenges u, the commitment chain Ch, the
 terms T1, T2, T3 and Th, and the responses s1, s2, s3, sh and sp.
 Sharing them is not an optimization. It is what binds every component to
-one permutation, and {{factions-security}} says what goes wrong without it.
+one permutation, and {{factions-security}} says what goes wrong without
+it.
 
 ## Round 3: The Deal
 
@@ -2317,7 +2310,6 @@ Merlin has, does not. Neither fact is visible to anyone else.
 
 # The Standing Value Component {#component}
 
-
 The services above are runs. A run opens, its rounds close in
 order, and it produces a result, after which it is finished. That shape
 fits a shuffle, a ballot and a sum, and it does not fit a balance.
@@ -2347,8 +2339,6 @@ commitment that starts at zero and is only ever raised by amounts from a
 declared set has a total bounded by the number of raises, and the number
 of raises is public. There is no need for a range proof, and no need for
 a proof that the value is not negative.
-
-
 
 ## Component Data
 
@@ -2408,8 +2398,8 @@ Both are in the clear.
 
 ## Notation
 
-The group is that of {{group}}, chosen by the group's MLS cipher suite, with Element and
-Scalar as {{deal}} defines them.
+The group is that of {{group}}, chosen by the group's MLS cipher suite,
+with Element and Scalar as {{deal}} defines them.
 
 HashToScalar and HashToElement are those of {{group}}, which takes them
 from {{RFC9380}} for the cipher suite's curve, with "MLS ZT standing "
@@ -2433,8 +2423,8 @@ C = v * G + r * H
 where a negative v or r is the Scalar of its magnitude, negated.
 
 H depends on the label and not on the owner, so that the commitments of
-different members with the same label can be added. {{standing-sum}} needs that,
-and nothing needs a per-owner generator.
+different members with the same label can be added. {{standing-sum}}
+needs that, and nothing needs a per-owner generator.
 
 The proof context of a value is
 
@@ -2485,6 +2475,7 @@ struct {
 
 struct {
     StandingOperation operation;
+    uint32 sender;         /* leaf index of the signer */
     uint32 owner;
     opaque label<V>;
     select (StandingUpdate.operation) {
@@ -2517,6 +2508,13 @@ signature = SafeSignWithLabel(signature_private_key, ComponentID,
                               "standing update", StandingTBS)
 ~~~
 
+The update carries sender because the component is given the update and
+not the sender of the proposal that held it, for the reason the design
+rationale gives for signing a commitment. A member rejects a proposal
+whose sender is not a member of the group, whose epoch is not the epoch
+in which the Commit carrying it is sent, or whose signature does not
+verify with the sender's LeafNode signature key in that epoch.
+
 For create, prior is the identity. For open, next equals prior. A member
 rejects a proposal whose prior is not the value's current commitment,
 which is what keeps a proposal from being applied twice: once it has been
@@ -2528,7 +2526,9 @@ Creates a value at zero. commitment is the identity Element, which
 commits to zero with a zero randomiser, so every member can check the
 starting point without being told anything. public_total is zero,
 secret_updates is zero, used is empty, card_values is as the create gives
-it, and epoch is the epoch of the Commit that applies it.
+it, and epoch is the epoch of the Commit that applies it. Because
+{{card}} requires card_values to match the deck size of the run a card
+comes from, a value takes cards from runs of one deck size only.
 
 A member rejects a create for a pair of owner and label that already
 exists, or whose owner is not a member of the group.
@@ -2541,9 +2541,11 @@ Adds a public amount. Every member computes the new commitment:
 C' = C + d * G
 ~~~
 
-for the Amount d, and adds d to public_total. There is no proof, and the
-owner takes no part: the commitment is homomorphic, so a value can be
-paid into by a member that cannot read it.
+for the Amount d, and adds d to public_total. A member rejects a
+public_increment that would take the magnitude of public_total to 2^63
+or more, so that the bound of {{bound}} stays computable. There is no
+proof, and the owner takes no part: the commitment is homomorphic, so a
+value can be paid into by a member that cannot read it.
 
 Any member may send a public_increment. Whether the amount is the one the
 application's rules call for is the application's question, not this
@@ -2555,8 +2557,9 @@ Raises the value by an amount the owner does not disclose, and proves
 that the amount is one of the entries in allowed. Only the owner may send
 one; a member rejects a secret_increment whose sender is not the owner.
 
-Writing D for C' - C, the owner knows an index t and a randomiser rho
-with D = allowed[t] * G + rho * H, and proves it as a proof of partial
+Writing D for C' - C and a for the number of entries in allowed, the
+owner knows an index t and a randomiser rho with
+D = allowed[t] * G + rho * H, and proves it as a proof of partial
 knowledge over the entries of allowed. For each entry k let
 
 ~~~
@@ -2575,7 +2578,7 @@ T_t = w * H
 It then closes the proof with the challenge over all of them:
 
 ~~~
-Tcat = T_0 || T_1 || ... || T_n-1
+Tcat = T_0 || T_1 || ... || T_(a-1)
 c    = HashToScalar("increment", ctx || C || C' || Tcat)
 c_t  = c - (sum of c_k for k != t)
 z_t  = w + c_t * rho
@@ -2687,7 +2690,7 @@ card_values.
 Check 5 is this component's business rather than the application's, by the
 rule of {{authority}}: a position is public, so a member can see a second
 claim on it, but the component can also decide it without knowing a single
-rule of the game, and a double claim is not a thing to leave to a
+rule of the game, and a double claim is not a thing to leave to an
 application's diligence.
 
 ### open
@@ -2739,7 +2742,6 @@ This works only because H depends on the label and not on the owner.
 
 ## Members That Leave {#departure}
 
-
 A value belongs to a member, and only that member can open it. A member
 that leaves the group without opening leaves a value nobody can read.
 
@@ -2762,7 +2764,6 @@ member with a bad position has a reason to use it.
 
 ## Where the Rules Live {#authority}
 
-
 This component enforces exactly one thing: that a change the group cannot
 see is a change the group agreed to allow. Everything else is left to the
 application, and the line is drawn where visibility is.
@@ -2782,7 +2783,6 @@ does not want. A member that applies such a Commit has accepted the
 amount.
 
 # Using Public Beacons and Signed Time {#external}
-
 
 Some public services publish signed time or signed random values.
 They are not zero-trust in the sense of this document, because they
@@ -2854,7 +2854,6 @@ operator, if it colludes with the last revealer, see the result first.
 This document therefore does not mix them in.
 
 # Security Considerations
-
 
 ## Commit-Reveal Guarantees
 
@@ -2933,8 +2932,8 @@ MUST send its Commits and proposals as PrivateMessage.
 
 The public key run component checks signatures, round order and
 sealed-round commitments, with the same guarantees as the commit-reveal
-component. Everything else depends on the profile. Each profile's
-document gives its own security analysis.
+component. Everything else depends on the profile. The
+subsections below give each profile's security analysis.
 
 ## Quorum and the Delivery Service
 
@@ -2973,7 +2972,6 @@ the risk by agreeing on a time source ({{external-time}}).
 
 ## Randomness Services
 
-
 The output of a run is unpredictable and unbiased if one participant
 is honest, except for the abort bias described in {{abort-bias}}. The
 derivations here preserve that: rejection sampling keeps integers
@@ -2987,7 +2985,6 @@ guarantee. A candidate in a sortition who wants a guarantee needs to be
 a participant.
 
 ## Secure Sum
-
 
 The shares sent by participant i are uniformly random, except i's own
 share, which it never sends. Any set of participants that does not
@@ -3008,11 +3005,11 @@ published, and each share alone is uniformly random.
 
 ## Ballot and Veto
 
-
 ### Boardroom Ballot
 
 The construction is that of {{OVNET}}. Its ballot secrecy rests on the
-decisional Diffie-Hellman assumption in the group the cipher suite selected, as {{group}} defines it, and its proofs on the random oracle
+decisional Diffie-Hellman assumption in the group the cipher suite
+selected, as {{group}} defines it, and its proofs on the random oracle
 model.
 
 A vote stays secret unless all other voters collude. The tally itself
@@ -3029,12 +3026,12 @@ of two of a voter's B values would reveal the difference of its votes.
 
 Round 1 is sealed, so the last voter cannot see a partial tally before
 it votes. The last voter to reveal can still see the tally first and
-refuse to reveal. That aborts the run with that voter blamed, as described in {{abort}}. A voter that stops after round 0 also blocks
-the tally. This version has no recovery round.
+refuse to reveal. That aborts the run with that voter blamed, as
+described in {{abort}}. A voter that stops after round 0 also blocks the
+tally. This version has no recovery round.
 
 A voter can prove how it voted by revealing x_ik. The profile is
 therefore not resistant to coercion or vote buying.
-
 
 ### Anonymous Veto
 
@@ -3054,7 +3051,6 @@ action, which is the purpose of a veto. The voter that withholds its
 reveal is blamed, so a member cannot block without being seen to block.
 
 ## Shuffle and Deal
-
 
 The deck order stays hidden from any set of participants that leaves
 out at least one honest shuffler, under the decisional Diffie-Hellman
@@ -3110,9 +3106,9 @@ member next updates its leaf, and a member that has deleted it cannot
 read what was sent, which ends the run as surely as a participant that
 stopped.
 
-Check 4 prevents a leak. If a position were dealt privately to q and then to r,
-the shares published in the two rounds together would include every
-participant's share. Every member could then read the card.
+Check 4 prevents a leak. If a position were dealt privately to q and
+then to r, the shares published in the two rounds together would include
+every participant's share. Every member could then read the card.
 
 A participant that does not contribute to a deal round blocks the
 game, and is blamed when the run aborts. A threshold joint key would
@@ -3136,7 +3132,6 @@ the original commutative-encryption protocol. This document does not
 specify that variant.
 
 ## Hidden Audience {#factions-security}
-
 
 The security of the shuffle, the deal and the joint key is that of
 {{deal}}, which this profile uses unchanged except for the width of
@@ -3177,6 +3172,17 @@ nothing else: it cannot tell whether a post it failed to open was
 written under one element or another, nor how many distinct elements the
 posts it could not open were written under.
 
+**A participant can keep itself out of its own audience.** A member
+checks only that a post is the right length, so a participant can
+contribute random bytes rather than a post under the element it was
+dealt. It still opens the posts of the participants that share its read
+element, and they do not open its. Nothing detects this, and the
+participant cannot be made to prove it did not do it, which is the gap
+the proof of non-possession below would close. In most applications it
+is self-harm, because a faction that cannot find its own members gains
+nothing by hiding from them; where being unfindable is worth more than
+finding, it is an attack this profile does not stop.
+
 **What a reader can do.** A participant that holds an element can both
 read and write with it unless its card separates the two. This is why a
 card carries a read element and a write element rather than one element:
@@ -3200,7 +3206,8 @@ and no protocol can stop it. It does not prove non-membership. A
 participant that was not dealt the spy element cannot demonstrate that,
 because the only evidence is the absence of a key, and absence is not
 evidence a verifier can check. Where an application needs an accusation
-to carry weight, it needs a proof of non-possession, which is an open issue ({{open-issues}}).
+to carry weight, it needs a proof of non-possession, which is an open
+issue ({{open-issues}}).
 
 **Collusion.** All participants together know every element, as all
 participants together know the joint key's secret. A coalition of fewer
@@ -3214,7 +3221,6 @@ and six elements the whole run is a few tens of kilobytes, dominated by
 the shuffles.
 
 ## Standing Values
-
 
 The commitment is that of {{PEDERSEN}}. It is binding under the discrete
 logarithm assumption and hiding unconditionally. H comes from hashing, so
@@ -3296,7 +3302,6 @@ Scalar.
 
 # IANA Considerations {#iana}
 
-
 IANA is requested to add the following entries to the "MLS Component
 Types" registry defined in {{Section 7.5 of I-D.ietf-mls-extensions}}:
 
@@ -3337,7 +3342,6 @@ other documents, which is when a registry earns its keep.
 
 # Design Rationale
 
-
 Why commitments are signed:
 : The AppDataUpdate processing in {{I-D.ietf-mls-extensions}} gives the
   component the update field but not the sender of the proposal. A
@@ -3359,7 +3363,7 @@ Why the output does not mix in the MLS exporter:
   member that sends the completing Commit, after it has seen every
   reveal. Mixing it in would let that member bias the output.
 
-Why two components:
+Why the runs are two components:
 : The commit-reveal component checks only hashes and signatures, so it
   stays small and can be specified in full now. The public key services
   all need the same kinds of checks: proofs, ordered rounds and
@@ -3420,7 +3424,6 @@ Why no one-round mode:
 
 # Open Issues {#open-issues}
 
-
 1. Should a single Commit be allowed to both seal and complete a run?
    This version forbids it, to keep the rule that no reveal is sent
    before the seal.
@@ -3466,18 +3469,15 @@ Why no one-round mode:
 
 ## Secure sum
 
-
 1. Should a later profile add range proofs on inputs?
 
 ## Ballot and veto
-
 
 1. The ballot has no recovery when a voter stops after round 0. Should
    a later version add the recovery round from the literature?
 2. Should approval voting (any number of options) be a parameter?
 
 ## Shuffle and deal
-
 
 1. Should a threshold joint key be a parameter, so a game can go on
    without a participant who stops? The component now carries a quorum
@@ -3507,7 +3507,6 @@ Why no one-round mode:
 
 ## Hidden audience
 
-
 1. Proof of non-possession. An application in which a participant is
    accused of holding a hidden role has no way for the accused to
    demonstrate otherwise. A construction would have to prove that a
@@ -3526,9 +3525,14 @@ Why no one-round mode:
 4. Whether the shuffle should carry its width in the run's parameters
    rather than being fixed at three by the card format, so that a future
    profile can share the same shuffle round.
+5. Whether a post should carry a proof that it was formed under an
+   element its writer was dealt. Without one a participant can post
+   random bytes and stay out of its own audience. Such a proof would
+   have to show knowledge of the element behind an AEAD key without
+   saying which element, and it is the same shape of problem as the
+   proof of non-possession above.
 
 ## Standing values
-
 
 1. Whether a card proof should be able to name several positions at once.
    A player holding four development cards proves four increments, each
