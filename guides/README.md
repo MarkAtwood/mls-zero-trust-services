@@ -1,19 +1,26 @@
 # Constructions on the MLS zero-trust components
 
-The [core draft](../draft-atwood-mls-zero-trust-services.md) adds two
-MLS application components: commit-reveal (0xF0B1) and public key run
-(0xF0B2). Constructions that need interop are separate drafts. The rest
-are guides here, to be promoted to drafts when someone needs them.
+The [specification](../draft-atwood-mls-zero-trust-services.md) defines
+three MLS application components -- commit-reveal (0xF0B1), public key
+run (0xF0B2) and standing value (0xF0B3) -- and five profiles of the
+public key run. Anything that needs interop is specified there. The
+rest are guides here, to be promoted into the specification when
+someone needs them.
 
-## Specified (Internet-Draft format)
+[applications.md](applications.md) is what the specified services are
+for, with no specification in it.
 
-| Construction | Draft | Component | Uses |
+## Specified
+
+| Construction | Section | Component | Uses |
 |---|---|---|---|
-| Beacon, integers, shuffles, public sortition | [randomness](../draft-atwood-mls-zero-trust-services.md) | commit-reveal | committee and jury selection, random audits, fair rotation, MLS duty order |
-| Secure sum | [secure sum](../draft-atwood-mls-zero-trust-services.md) | public key run, profile 1 | pay equity, histograms, availability counts, private surveys |
-| Secret ballot | [ballot](../draft-atwood-mls-zero-trust-services.md) | public key run, profile 2 | membership and policy votes, elections |
-| Anonymous veto | [ballot](../draft-atwood-mls-zero-trust-services.md) | public key run, profile 4 | "does anyone object?" |
-| Shuffle and deal | [deal](../draft-atwood-mls-zero-trust-services.md) | public key run, profile 3 | secret assignment, secret sortition, card games |
+| Beacon, integers, shuffles, public sortition | Randomness Services | commit-reveal | committee and jury selection, random audits, fair rotation, MLS duty order |
+| Secure sum | Secure Sum Profile | public key run, profile 1 | pay equity, histograms, availability counts, private surveys |
+| Secret ballot | Boardroom Ballot Profile | public key run, profile 2 | membership and policy votes, elections |
+| Anonymous veto | Anonymous Veto Profile | public key run, profile 4 | "does anyone object?" |
+| Shuffle and deal | Shuffle and Deal Profile | public key run, profile 3 | secret assignment, secret sortition, card games |
+| Hidden audience | Hidden Audience Profile | public key run, profile 5 | secret roles, a committee that must not be published |
+| Standing value | The Standing Value Component | standing value | hidden scores and balances, quotas, secret contributions to a public total |
 
 ## Guides
 
